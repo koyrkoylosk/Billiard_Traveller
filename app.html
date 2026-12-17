@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v84 (17/12/2026) — «όχι πιο πριν»: όταν ορίζεται ώρα έναρξης μιας μέρας (πρώτος αγώνας / ⏩ / «Ναι»), κάθε ΜΗ παιγμένος αγώνας ΤΗΣ ΙΔΙΑΣ ΜΕΡΑΣ με πιο νωρίς ώρα (ακόμα και με 📌 — π.χ. παλιές ώρες 10:00 που κλείδωσαν στη μετάβαση) ξαναμπαίνει από την ώρα έναρξης και μετά.
   v83 (17/12/2026) — ο ΠΡΩΤΟΣ αγώνας (ο μικρότερος # που δεν είναι BYE) ορίζει την έναρξη: αν έχει μέρα+ώρα, η «🗓 Συμπλήρωση» ξεκινά ΑΠΟ εκεί (ίδια μέρα, ίδια ώρα και μετά — ποτέ νωρίτερα) · η ερώτηση «Να συνεχίσουν οι επόμενοι;» βγαίνει και σε καινούργιο τουρνουά (πριν από την 1η συμπλήρωση)· αν λείπει η ημερομηνία έναρξης, παίρνει αυτή του αγώνα.
   v82 (17/12/2026) — Knock Out 16άδας την τελευταία μέρα: συνεχόμενα με ΟΛΑ τα τραπέζια (π.χ. 3), τα προημιτελικά γεμίζουν τα κενά μόλις τελειώσουν οι δύο αγώνες-πηγές· ημιτελικά (4άδα) ΤΑΥΤΟΧΡΟΝΑ σε 2 τραπέζια, μετά ο τελικός · νέο κουμπί «🏆 Ώρες Knock Out» (ξαναβάζει τις ώρες όλων των μη παιγμένων αγώνων Knock Out, με ερώτηση).
   v81 (17/12/2026) — η ώρα που δίνεις στον πρώτο αγώνα (⏩ ή με το χέρι + «Ναι») γίνεται η ΩΡΑ ΕΝΑΡΞΗΣ εκείνης της μέρας (scheduleCfg.dayStart): οι επόμενοι 11:00, 12:30, 14:00… — ποτέ νωρίτερα· οι άλλες μέρες με την κανονική ώρα έναρξης.
@@ -1887,7 +1888,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v83</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v84</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -4829,10 +4830,13 @@ Handicap	 -  No handicap
         if(fd!=null && fd>=0){
           scheduleCfg.dayStart = Object.assign({}, scheduleCfg.dayStart||{});
           if(scheduleCfg.dayStart[fd]==null || scheduleCfg.dayStart[fd] < toMin(ft)) scheduleCfg.dayStart[fd] = toMin(ft);
+          if(!first.done) schedClearBefore(fd, scheduleCfg.dayStart[fd], first.id);
           const k0 = schedSlotOf({date:first.date, time:ft}, scheduleCfg); if(k0) minSlot = k0.slot;
         }
       }
     }
+    // v84: καμία ώρα πριν από την ώρα έναρξης μιας μέρας που έχει οριστεί
+    Object.keys(scheduleCfg.dayStart||{}).forEach(dk=>{ schedClearBefore(+dk, +scheduleCfg.dayStart[dk], 0); });
     const [y,mo,d] = scheduleCfg.date.split('-').map(Number);
     const plan = buildSchedule(scheduleCfg, mode, minSlot);
     let lastDay = 0;
@@ -4947,17 +4951,30 @@ Handicap	 -  No handicap
     const dateStr = (+mm[1])+'/'+(+mm[2])+'/'+yy;
     return schedFromCore(m0, id, dateStr, ts, false);
   }
+  // v84: μη παιγμένοι αγώνες μιας μέρας με ώρα ΠΡΙΝ από την ώρα έναρξής της → σβήνονται (και 📌) για να ξαναμπούν από εκεί και μετά
+  function schedClearBefore(day, startMin, exceptId){
+    const out=[];
+    matches.forEach(m=>{
+      if(m.id===exceptId || m.id>NQ || m.done || m.early || isByeMatch(m)) return;
+      const t=(m.time||'').trim().replace('.',':'); if(!/^\d{1,2}:\d{2}$/.test(t)) return;
+      if(schedDayOf(m.date, scheduleCfg)!==day || toMin(t) >= startMin) return;
+      m.date=''; m.time=''; m.pin=false; pinSync(m); if(m.dom){ m.dom.dDate.value=''; m.dom.dTime.value=''; } out.push(m.id);
+    });
+    return out;
+  }
   async function schedFromCore(m0, id, dateStr, ts, fromInput){
     readScheduleInputs();
     if(!scheduleCfg.date) return;
     const day0 = schedDayOf(dateStr, scheduleCfg);
     if(day0==null || day0<0){ if(!fromInput) alert('❗ Η μέρα πρέπει να είναι μέσα στις μέρες του τουρνουά.'); return; }
     const later = matches.filter(m=>m.id>id && m.id<=NQ && !m.pin && !m.done && !m.early && !isByeMatch(m));
-    if(fromInput && !later.length) return;
-    if(!(await btAsk((fromInput?'Να συνεχίσουν οι επόμενοι αγώνες από εδώ;\n\n':'')+'⏩ Ο αγώνας #'+id+' → '+dateStr+' '+ts+' (📌)\n\nΟι επόμενοι αγώνες χωρίς 📌 ('+later.length+') θα πάρουν νέα μέρα/ώρα ΑΠΟ εκεί και μετά.\nΟι αγώνες πριν από τον #'+id+' και όλα τα 📌 δεν αλλάζουν.'))) return;
+    const before = matches.filter(m=>m.id!==id && m.id<=NQ && !m.done && !m.early && !isByeMatch(m) && schedDayOf(m.date, scheduleCfg)===day0 && /^\d{1,2}[:.]\d{2}$/.test((m.time||'').trim()) && toMin((m.time||'').trim().replace('.',':')) < toMin(ts));
+    if(fromInput && !later.length && !before.length) return;
+    if(!(await btAsk((fromInput?'Να συνεχίσουν οι επόμενοι αγώνες από εδώ;\n\n':'')+'⏩ Ο αγώνας #'+id+' → '+dateStr+' '+ts+' (📌)\n\nΟι επόμενοι αγώνες χωρίς 📌 ('+later.length+') θα πάρουν νέα μέρα/ώρα ΑΠΟ εκεί και μετά.\n'+(before.length?'Την ίδια μέρα '+before.length+' αγώνες είχαν πιο νωρίς ώρα (#'+before.map(m=>m.id).join(', #')+') → θα μπουν κι αυτοί από '+ts+' και μετά.\n':'')+'Οι υπόλοιποι αγώνες πριν από τον #'+id+' και τα άλλα 📌 δεν αλλάζουν.'))) return;
     // η ώρα αυτή γίνεται η ώρα έναρξης εκείνης της μέρας
     scheduleCfg.dayStart = Object.assign({}, scheduleCfg.dayStart||{}); scheduleCfg.dayStart[day0] = toMin(ts);
     const k = schedSlotOf({date:dateStr, time:ts}, scheduleCfg) || {slot:0};
+    schedClearBefore(day0, toMin(ts), id);
     m0.date = dateStr; m0.time = ts; m0.pin = true; if(m0.dom){ m0.dom.dDate.value=dateStr; m0.dom.dTime.value=ts; } pinSync(m0);
     later.forEach(m=>{ m.date=''; m.time=''; if(m.dom){ m.dom.dDate.value=''; m.dom.dTime.value=''; } });
     await fillSchedule({mode:'empty', minSlot:k.slot});
@@ -7514,7 +7531,7 @@ function syncFinal16ToKO(seeds){
     });
   }
 
-  const APP_VERSION = '83';
+  const APP_VERSION = '84';
   const LOCAL_KEY = CLOUD_TID ? ('BTC_'+CLOUD_TID) : MOSC ? 'BTM_STATE_V1' : GRPFMT ? ('BTG'+KO_SIZE+(KO_SIZE===32?'X':'')+'_STATE_V1') : CAROMK ? ('BTCAR'+SIZE+'K'+KO_SIZE+'_STATE_V1') : POOLFMT ? ('BTP'+SIZE+'K'+KO_SIZE+'_STATE_V1') : (SIZE===64 ? 'BT64_MENU_STATE_V1' : 'BT32_MENU_STATE_V1');   // κάθε μέγεθος έχει το δικό του τουρνουά
 
   function buildAutosaveSnapshot(){
