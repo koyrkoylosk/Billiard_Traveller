@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v86 (17/12/2026) — ⏳ F.F. ΣΕ ΑΝΑΜΟΝΗ: ο admin βάζει F.F. σε παίκτη ακόμα κι αν ο αντίπαλος δεν έχει βγει (π.χ. ήρθε F.F. στον 1ο αγώνα και ξέρουμε ότι δεν θα έρθει ούτε στον 2ο) → μόλις μπει ο αντίπαλος (από τη ροή ή με το χέρι), ο αγώνας κλείνει μόνος του και ο αντίπαλος περνά ΑΜΕΣΩΣ στον επόμενο γύρο · ένδειξη «⏳ F.F.» · αναίρεση όπως πριν.
   v85 (17/12/2026) — μέρα/ώρα αγώνων ΜΕΓΑΛΥΤΕΡΑ (ευανάγνωστα) · κουμπί «🕒 Σειρά ώρας» πάνω από τους αγώνες: όλοι οι αγώνες με τη σειρά ώρας έναρξης (ανά μέρα, ανεξάρτητα από το #), ξανά πάτημα → «🔢 Σειρά αγώνων» (κανονική)· θυμάται την επιλογή σε κάθε συσκευή.
   v84 (17/12/2026) — «όχι πιο πριν»: όταν ορίζεται ώρα έναρξης μιας μέρας (πρώτος αγώνας / ⏩ / «Ναι»), κάθε ΜΗ παιγμένος αγώνας ΤΗΣ ΙΔΙΑΣ ΜΕΡΑΣ με πιο νωρίς ώρα (ακόμα και με 📌 — π.χ. παλιές ώρες 10:00 που κλείδωσαν στη μετάβαση) ξαναμπαίνει από την ώρα έναρξης και μετά.
   v83 (17/12/2026) — ο ΠΡΩΤΟΣ αγώνας (ο μικρότερος # που δεν είναι BYE) ορίζει την έναρξη: αν έχει μέρα+ώρα, η «🗓 Συμπλήρωση» ξεκινά ΑΠΟ εκεί (ίδια μέρα, ίδια ώρα και μετά — ποτέ νωρίτερα) · η ερώτηση «Να συνεχίσουν οι επόμενοι;» βγαίνει και σε καινούργιο τουρνουά (πριν από την 1η συμπλήρωση)· αν λείπει η ημερομηνία έναρξης, παίρνει αυτή του αγώνα.
@@ -1892,7 +1893,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v85</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v86</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2699,6 +2700,7 @@ Handicap	 -  No handicap
     const bFF = !!m.ffB;
     if(aFF && bReal) return 'B';
     if(bFF && aReal) return 'A';
+    if((aFF && !bReal) || (bFF && !aReal)) return null;   // v86: F.F. σε αναμονή αντιπάλου
 
     const a = +m.playerA.points||0;
     const b = +m.playerB.points||0;
@@ -2720,6 +2722,7 @@ Handicap	 -  No handicap
     const bFF = !!m.ffB;
     if(aFF && bReal) return 'A';
     if(bFF && aReal) return 'B';
+    if((aFF && !bReal) || (bFF && !aReal)) return null;   // v86: F.F. σε αναμονή αντιπάλου
     if(!aReal && !bReal) return null;
     const w = winnerSide(m);
     if(!w) return null;
@@ -2750,6 +2753,27 @@ Handicap	 -  No handicap
 
 
   // 🔁 Ροή από αγώνα -> επόμενους (νικητής + ηττημένος, με BYE & FF)
+  // v86: F.F. σε αναμονή → μόλις υπάρξει πραγματικός αντίπαλος, ο αγώνας κλείνει και ο αντίπαλος προχωρά
+  let ffResBusy = false;
+  function ffResolvePending(){
+    if(ffResBusy) return; ffResBusy = true;
+    try{
+      let changed = true, guard = 0;
+      while(changed && guard++ < 60){
+        changed = false;
+        matches.forEach(m=>{
+          if(m.done || !(m.ffA ^ m.ffB)) return;
+          const opp = m.ffA ? m.playerB.name : m.playerA.name;
+          if(!isRealName(opp)) return;
+          m.running = false; m.done = true;
+          if(m.dom) updateWinStyles(m, m.dom.row);
+          propagateFromMatch(m.id);
+          dbg('F.F. σε αναμονή → έκλεισε',{id:m.id});
+          changed = true;
+        });
+      }
+    } finally { ffResBusy = false; }
+  }
   function propagateFromMatch(matchId, opts){
     const onlyEmpty = !!(opts && opts.onlyEmpty);
     const m = matches[matchId-1];
@@ -3964,8 +3988,8 @@ Handicap	 -  No handicap
     }
     if(m.dom && m.dom.scA){
       const started = !isByeMatch(m) && (m.done || m.running || (+m.playerA.points||0) || (+m.playerB.points||0));
-      m.dom.scA.textContent = m.ffA ? 'FF' : (started && isRealName(m.playerA.name) ? (+m.playerA.points||0) : '');
-      m.dom.scB.textContent = m.ffB ? 'FF' : (started && isRealName(m.playerB.name) ? (+m.playerB.points||0) : '');
+      m.dom.scA.textContent = m.ffA ? (m.done?'FF':'⏳FF') : (started && isRealName(m.playerA.name) ? (+m.playerA.points||0) : '');
+      m.dom.scB.textContent = m.ffB ? (m.done?'FF':'⏳FF') : (started && isRealName(m.playerB.name) ? (+m.playerB.points||0) : '');
     }
     if(m.dom){
       if(m.ffA) m.dom.inA.classList.add('ff-name');
@@ -4032,12 +4056,20 @@ Handicap	 -  No handicap
     if(!undo){
       if(otherFF){ alert('❗ Ο αντίπαλος έχει ήδη F.F. σε αυτόν τον αγώνα.'); return; }
       const opp = side==='A' ? m.playerB.name : m.playerA.name;
-      if(!isRealName(opp)){ alert('❗ Ο αγώνας δεν έχει ακόμα αντίπαλο.'); return; }
+      const pending = !isRealName(opp);   // v86: ο αντίπαλος δεν έχει βγει ακόμα → F.F. σε αναμονή
+      if(pending && isByeName(opp)){ alert('❗ Ο αντίπαλος είναι BYE — δεν χρειάζεται F.F.'); return; }
       if(side==='A') m.ffA = true; else m.ffB = true;
       m[me].points = 0; m[me].innings = 0;
       if(m.dom){
         if(side==='A'){ m.dom.aPts.value=0; m.dom.aInn.value=0; m.dom.aMoy.textContent=fmt4(0); }
         else          { m.dom.bPts.value=0; m.dom.bInn.value=0; m.dom.bMoy.textContent=fmt4(0); }
+      }
+      if(pending){
+        m.running = false; m.done = false;
+        if(m.dom) updateWinStyles(m, m.dom.row);
+        alert('⏳ F.F. σε αναμονή για τον αγώνα #'+m.id+'.\nΜόλις βγει ο αντίπαλος, ο αγώνας κλείνει μόνος του και ο αντίπαλος περνά κατευθείαν στον επόμενο γύρο.');
+        try{ saveAutosaveSnapshot(); }catch(e){}
+        return;
       }
       // Ο αγώνας κλείνει και ο αντίπαλος περνάει αμέσως
       m.running = false; m.done = true;
@@ -5324,6 +5356,7 @@ Handicap	 -  No handicap
 
   function recomputeFinalAndStats(){
     syncFlowsFillEmpty();
+    ffResolvePending();
     refreshKoScores();
     if(typeof paintBalls==='function') paintBalls();
     if(typeof applyHighlight==='function') applyHighlight();
@@ -7572,7 +7605,7 @@ function syncFinal16ToKO(seeds){
     });
   }
 
-  const APP_VERSION = '85';
+  const APP_VERSION = '86';
   const LOCAL_KEY = CLOUD_TID ? ('BTC_'+CLOUD_TID) : MOSC ? 'BTM_STATE_V1' : GRPFMT ? ('BTG'+KO_SIZE+(KO_SIZE===32?'X':'')+'_STATE_V1') : CAROMK ? ('BTCAR'+SIZE+'K'+KO_SIZE+'_STATE_V1') : POOLFMT ? ('BTP'+SIZE+'K'+KO_SIZE+'_STATE_V1') : (SIZE===64 ? 'BT64_MENU_STATE_V1' : 'BT32_MENU_STATE_V1');   // κάθε μέγεθος έχει το δικό του τουρνουά
 
   function buildAutosaveSnapshot(){
