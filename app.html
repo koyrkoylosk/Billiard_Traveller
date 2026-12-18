@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v93 (18/12/2026) — 🖼 ΑΦΙΣΑ: ανεβαίνει ΑΜΕΣΑ με δικό της ανέβασμα (όχι μαζί με το υπόλοιπο τουρνουά) και επιβεβαιώνεται με ανάγνωση από το cloud → μήνυμα «✔ Η αφίσα ανέβηκε (… KB)» ή η αιτία αποτυχίας (μη αναγνώσιμη εικόνα π.χ. HEIC, πολύ μεγάλη, δικαιώματα/σύνδεση) · κουμπί «🗑 Αφαίρεση αφίσας».
   v92 (18/12/2026) — 📣 ΑΥΤΟΜΑΤΗ ΚΛΗΣΗ ΕΠΟΜΕΝΟΥ: μόλις κλείσει αγώνας (⛔ ή αποτέλεσμα από τραπέζι), καλείται αυτόματα ο επόμενος στη σειρά ώρας (ίδια ώρα → μικρότερος #) που έχει και τους δύο παίκτες, δεν έχει κληθεί και δεν παίζουν αλλού· στο τραπέζι που άδειασε (από την κλήση του αγώνα ή ερώτηση «σε ποιο τραπέζι παίχτηκε;») · με συνδεδεμένα τραπέζια: κλήση μόλις ο αγώνας σταλεί σε τραπέζι · διακόπτης «📣 Αυτόματη κλήση επόμενου» (ανοιχτός).
   v91 (18/12/2026) — 🔳 QR του τουρνουά (πάνω δεξιά, ~26mm, «Σκανάρετε: ζωντανά αποτελέσματα · πότε παίζω · 🔔 ειδοποίηση») στις εκτυπώσεις: πρόγραμμα αγώνων και λίστα συμμετοχών.
   v90 (18/12/2026) — 🖼 ΑΦΙΣΑ: δεν ανέβαινε ποτέ στο cloud (μόνο τοπικά) και ΣΒΗΝΟΤΑΝ κάθε φορά που ξανανοίγε το τουρνουά από το cloud · τώρα μικραίνει αυτόματα (JPEG έως 1200px, < ~280KB) και ανεβαίνει χωριστά (πεδίο poster, μόνο όταν αλλάζει) → μένει και τη βλέπουν και οι θεατές· αν το cloud δεν έχει αφίσα, κρατιέται η τοπική και ανεβαίνει.
@@ -1909,7 +1910,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v92</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v93</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2003,6 +2004,7 @@ Handicap	 -  No handicap
         <div class="banner-wrap">
           <h3>🖼 Αφίσα Τουρνουά</h3>
           <input type="file" id="bannerFile" accept="image/*" multiple />
+          <button type="button" id="posterDel" class="btn admin-only" style="margin-left:6px" title="Αφαίρεση αφίσας (και από το cloud)">🗑 Αφαίρεση αφίσας</button>
           <div id="bannerPreviewWrap">
             <span id="bannerPlaceholder">Καμία εικόνα ακόμα...</span>
             <img id="bannerPreview" style="display:none;" />
@@ -2545,10 +2547,26 @@ Handicap	 -  No handicap
           }
           res(out);
         };
-        im.onerror = ()=>res(dataUrl);
+        im.onerror = ()=>res(null);   // v93: μη αναγνώσιμη εικόνα (π.χ. HEIC)
         im.src = dataUrl;
       }catch(e){ res(dataUrl); }
     });
+  }
+  // v93: ανέβασμα αφίσας ΧΩΡΙΣΤΑ + επιβεβαίωση
+  async function posterUploadNow(){
+    if(!CLOUD_TID){ return; }
+    const ps = (Array.isArray(bannerImages) && bannerImages[0]) || bannerDataUrl || '';
+    const say = (t, ok)=>{ try{ setCloudBadge(t, ok?'ok':'err'); }catch(e){} try{ callToast ? callToast(t) : 0; }catch(e){} };
+    if(typeof fbDb==='undefined' || !fbDb || !cloudReady()){ say('⚠ Η αφίσα δεν ανέβηκε: δεν υπάρχει σύνδεση με το cloud', false); return; }
+    if(!ADMIN || !cloudCanEdit()){ say('⚠ Η αφίσα δεν ανέβηκε: χρειάζεται σύνδεση admin του τουρνουά', false); return; }
+    if(ps.length > 700000){ say('⚠ Η αφίσα είναι πολύ μεγάλη ('+Math.round(ps.length/1024)+' KB) — δοκιμάστε μικρότερη εικόνα', false); return; }
+    try{
+      await fbDb.collection('tournaments').doc(CLOUD_TID).set({poster: ps}, {merge:true});
+      const chk = await fbDb.collection('tournaments').doc(CLOUD_TID).get({source:'server'});
+      const got = (chk.data()||{}).poster || '';
+      if(got.length === ps.length){ posterDirty = false; say(ps ? '✔ Η αφίσα ανέβηκε στο cloud ('+Math.round(ps.length*0.75/1024)+' KB)' : '✔ Η αφίσα αφαιρέθηκε', true); }
+      else say('⚠ Η αφίσα δεν επιβεβαιώθηκε στο cloud — ξαναδοκιμάστε', false);
+    }catch(e){ say('⚠ Η αφίσα δεν ανέβηκε ('+(e.code||e.message||'σφάλμα')+')', false); }
   }
   function posterPreviewSync(){
     const img = document.getElementById('bannerPreview'), ph = document.getElementById('bannerPlaceholder');
@@ -3051,7 +3069,7 @@ Handicap	 -  No handicap
     try{
       const pl = cloudPayload();
       const sendPoster = posterDirty;
-      if(sendPoster){ const ps = (Array.isArray(bannerImages) && bannerImages[0]) || bannerDataUrl || ''; pl.poster = (ps.length < 700000) ? ps : ''; }
+      if(sendPoster){ const ps = (Array.isArray(bannerImages) && bannerImages[0]) || bannerDataUrl || ''; if(ps && ps.length < 700000) pl.poster = ps; }
       await fbDb.collection('tournaments').doc(CLOUD_TID).set(pl, {merge:true});
       if(sendPoster) posterDirty = false;
       const t = new Date();
@@ -3075,8 +3093,8 @@ Handicap	 -  No handicap
     cloudApplying = true;
     try{ applyBackup(st); } finally { cloudApplying = false; }
     // v90: η αφίσα έρχεται από το πεδίο poster· αν το cloud δεν έχει, κρατάμε την τοπική (και την ανεβάζει ο admin)
-    if(doc.poster){ bannerDataUrl = doc.poster; bannerImages = [doc.poster]; }
-    else if(prevPoster || prevImgs.length){ bannerDataUrl = prevPoster || prevImgs[0]; bannerImages = prevImgs.length ? prevImgs : [prevPoster]; if(ADMIN){ posterDirty = true; try{ cloudSchedulePush(); }catch(e){} } }
+    if(typeof doc.poster==='string'){ bannerDataUrl = doc.poster; bannerImages = doc.poster ? [doc.poster] : []; }   // v93: και κενή = αφαιρέθηκε
+    else if(prevPoster || prevImgs.length){ bannerDataUrl = prevPoster || prevImgs[0]; bannerImages = prevImgs.length ? prevImgs : [prevPoster]; if(ADMIN){ posterDirty = true; setTimeout(()=>{ try{ posterUploadNow(); }catch(e){} }, 1500); } }
     posterPreviewSync();
     window.scrollTo(0, y);
     try{ notifyBarUi(); notifyCheck(); }catch(e){}
@@ -7926,7 +7944,7 @@ function syncFinal16ToKO(seeds){
     });
   }
 
-  const APP_VERSION = '92';
+  const APP_VERSION = '93';
   const LOCAL_KEY = CLOUD_TID ? ('BTC_'+CLOUD_TID) : MOSC ? 'BTM_STATE_V1' : GRPFMT ? ('BTG'+KO_SIZE+(KO_SIZE===32?'X':'')+'_STATE_V1') : CAROMK ? ('BTCAR'+SIZE+'K'+KO_SIZE+'_STATE_V1') : POOLFMT ? ('BTP'+SIZE+'K'+KO_SIZE+'_STATE_V1') : (SIZE===64 ? 'BT64_MENU_STATE_V1' : 'BT32_MENU_STATE_V1');   // κάθε μέγεθος έχει το δικό του τουρνουά
 
   function buildAutosaveSnapshot(){
@@ -8270,6 +8288,7 @@ function syncFinal16ToKO(seeds){
         tournamentInfoText = infoArea.value;
       });
     }
+    { const pd = $('#posterDel'); if(pd) pd.addEventListener('click', async ()=>{ if(!(await btAsk('Αφαίρεση της αφίσας του τουρνουά;'))) return; bannerImages=[]; bannerDataUrl=''; posterPreviewSync(); saveAutosaveSnapshot(); posterUploadNow(); }); }
     const bannerFile = $('#bannerFile');
     if(bannerFile){
       bannerFile.addEventListener('change',e=>{
@@ -8280,6 +8299,7 @@ function syncFinal16ToKO(seeds){
           const reader = new FileReader();
           reader.onload = async ev=>{
             const data = await shrinkImage(ev.target.result, 1200, 280000);   // v90
+            if(!data){ alert('❗ Η εικόνα «'+(file.name||'')+'» δεν διαβάζεται από τον browser (π.χ. μορφή HEIC του iPhone).\nΑποθηκεύστε την ως JPG ή PNG και ξαναδοκιμάστε.'); return; }
             bannerImages.push(data);
             if(idx===0) posterDirty = true;
             if(idx===0){
@@ -8293,7 +8313,7 @@ function syncFinal16ToKO(seeds){
               if(ph) ph.style.display='none';
             }
             saveAutosaveSnapshot();
-            if(idx===0 && CLOUD_TID){ try{ cloudSchedulePush(); }catch(e){} }
+            if(idx===0 && CLOUD_TID){ try{ posterUploadNow(); }catch(e){} }
           };
           reader.readAsDataURL(file);
         });
