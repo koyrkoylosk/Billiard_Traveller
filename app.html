@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v89 (18/12/2026) — 🖨 η εκτύπωση ανοίγει ΜΕΣΑ στη σελίδα (πλήρης οθόνη, «✕ Κλείσιμο») αντί για νέο παράθυρο → δεν τη μπλοκάρει κανένας browser / Adblock.
   v88 (18/12/2026) — 📣 ΚΛΗΣΗ ΠΑΙΚΤΩΝ ΣΤΟ ΚΙΝΗΤΟ (χωρίς server): admin → κουμπί 📣 σε κάθε αγώνα (πρόκριση + Knock Out) → τραπέζι → η κλήση ανεβαίνει με το τουρνουά · παίκτης: στο λινκ γράφει το όνομά του → «🔔 Ειδοποίησέ με» → όταν κληθεί: ήχος + δόνηση + ειδοποίηση + μεγάλο μήνυμα «Αγώνας #, Τραπέζι, αντίπαλος, ώρα» (η σελίδα πρέπει να μένει ανοιχτή).
   v87 (18/12/2026) — 🖨 ΕΚΤΥΠΩΣΗ ΠΡΟΓΡΑΜΜΑΤΟΣ (κουμπί δίπλα στο «🕒 Σειρά ώρας»): όλες οι φάσεις (πρόκριση + Knock Out) ανά μέρα και ώρα, A4, μεγάλα γράμματα · σε κάθε αγώνα: ώρα, #, φάση, παίκτες (ή «Νικ. #1 / Ηττ. #3 / Θέση 1» όταν δεν έχουν βγει), αποτέλεσμα αν παίχτηκε, ΚΑΙ πού πηγαίνουν «Νικητής → #17 · Ηττημένος → #25» (επιλογή on/off) · ταξινόμηση κατά ώρα ή κατά αριθμό · Knock Out 16άδας: κρατιέται το σχέδιο ωρών της v82 (επιβεβαίωσε ο Κώστας 18/12).
   v86 (17/12/2026) — ⏳ F.F. ΣΕ ΑΝΑΜΟΝΗ: ο admin βάζει F.F. σε παίκτη ακόμα κι αν ο αντίπαλος δεν έχει βγει (π.χ. ήρθε F.F. στον 1ο αγώνα και ξέρουμε ότι δεν θα έρθει ούτε στον 2ο) → μόλις μπει ο αντίπαλος (από τη ροή ή με το χέρι), ο αγώνας κλείνει μόνος του και ο αντίπαλος περνά ΑΜΕΣΩΣ στον επόμενο γύρο · ένδειξη «⏳ F.F.» · αναίρεση όπως πριν.
@@ -1905,7 +1906,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v88</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v89</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -4643,7 +4644,7 @@ Handicap	 -  No handicap
  body.noflow .f, body.noflow th.f{display:none}
  @media print{.tools{display:none} body{padding:0}}
 </style></head><body>
-<div class="tools"><button onclick="window.print()">🖨 Εκτύπωση</button>
+<div class="tools"><button onclick="window.print()">🖨 Εκτύπωση</button><button onclick="parent.postMessage('btPrintClose','*')" style="background:#b91c1c">✕ Κλείσιμο</button>
 <label><input type="checkbox" id="fl" checked> Πού πηγαίνουν οι παίκτες (Νικητής → / Ηττημένος →)</label>
 <label>Σειρά: <select id="ord" style="font-size:15px"><option value="t">κατά ώρα</option><option value="n">κατά αριθμό αγώνα</option></select></label>
 <label><input type="checkbox" id="pl"> Μόνο όσοι δεν έχουν παιχτεί</label></div>
@@ -4674,9 +4675,16 @@ function draw(){
 }
 ['fl','ord','pl'].forEach(id=>document.getElementById(id).addEventListener('change',draw)); draw();
 <\/script></body></html>`;
-    const w = window.open('', '_blank');
-    if(!w){ alert('❗ Ο browser μπλόκαρε το νέο παράθυρο. Επιτρέψτε τα αναδυόμενα παράθυρα για αυτή τη σελίδα και ξαναπατήστε.'); return; }
-    w.document.open(); w.document.write(html); w.document.close();
+    // v89: μέσα στη σελίδα (iframe σε πλήρη οθόνη) — όχι αναδυόμενο παράθυρο
+    let ov = document.getElementById('printOv'); if(ov) ov.remove();
+    ov = document.createElement('div'); ov.id='printOv';
+    ov.style.cssText='position:fixed;inset:0;z-index:100001;background:#fff';
+    const fr = document.createElement('iframe'); fr.style.cssText='border:0;width:100%;height:100%;display:block'; fr.title='Πρόγραμμα αγώνων';
+    ov.appendChild(fr); document.body.appendChild(ov);
+    fr.srcdoc = html;
+    const onMsg = e => { if(e.data==='btPrintClose'){ ov.remove(); window.removeEventListener('message', onMsg); document.removeEventListener('keydown', onKey); } };
+    const onKey = e => { if(e.key==='Escape') onMsg({data:'btPrintClose'}); };
+    window.addEventListener('message', onMsg); document.addEventListener('keydown', onKey);
   }
   // v85: 🕒 Σειρά ώρας — οι αγώνες με τη σειρά ώρας έναρξης (ανά μέρα), ανεξάρτητα από το #
   function timeOrdOn(){ try{ return localStorage.getItem('bt_tour_timeord')==='1'; }catch(e){ return false; } }
@@ -7818,7 +7826,7 @@ function syncFinal16ToKO(seeds){
     });
   }
 
-  const APP_VERSION = '88';
+  const APP_VERSION = '89';
   const LOCAL_KEY = CLOUD_TID ? ('BTC_'+CLOUD_TID) : MOSC ? 'BTM_STATE_V1' : GRPFMT ? ('BTG'+KO_SIZE+(KO_SIZE===32?'X':'')+'_STATE_V1') : CAROMK ? ('BTCAR'+SIZE+'K'+KO_SIZE+'_STATE_V1') : POOLFMT ? ('BTP'+SIZE+'K'+KO_SIZE+'_STATE_V1') : (SIZE===64 ? 'BT64_MENU_STATE_V1' : 'BT32_MENU_STATE_V1');   // κάθε μέγεθος έχει το δικό του τουρνουά
 
   function buildAutosaveSnapshot(){
