@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v91 (18/12/2026) — 🔳 QR του τουρνουά (πάνω δεξιά, ~26mm, «Σκανάρετε: ζωντανά αποτελέσματα · πότε παίζω · 🔔 ειδοποίηση») στις εκτυπώσεις: πρόγραμμα αγώνων και λίστα συμμετοχών.
   v90 (18/12/2026) — 🖼 ΑΦΙΣΑ: δεν ανέβαινε ποτέ στο cloud (μόνο τοπικά) και ΣΒΗΝΟΤΑΝ κάθε φορά που ξανανοίγε το τουρνουά από το cloud · τώρα μικραίνει αυτόματα (JPEG έως 1200px, < ~280KB) και ανεβαίνει χωριστά (πεδίο poster, μόνο όταν αλλάζει) → μένει και τη βλέπουν και οι θεατές· αν το cloud δεν έχει αφίσα, κρατιέται η τοπική και ανεβαίνει.
   v89 (18/12/2026) — 🖨 η εκτύπωση ανοίγει ΜΕΣΑ στη σελίδα (πλήρης οθόνη, «✕ Κλείσιμο») αντί για νέο παράθυρο → δεν τη μπλοκάρει κανένας browser / Adblock.
   v88 (18/12/2026) — 📣 ΚΛΗΣΗ ΠΑΙΚΤΩΝ ΣΤΟ ΚΙΝΗΤΟ (χωρίς server): admin → κουμπί 📣 σε κάθε αγώνα (πρόκριση + Knock Out) → τραπέζι → η κλήση ανεβαίνει με το τουρνουά · παίκτης: στο λινκ γράφει το όνομά του → «🔔 Ειδοποίησέ με» → όταν κληθεί: ήχος + δόνηση + ειδοποίηση + μεγάλο μήνυμα «Αγώνας #, Τραπέζι, αντίπαλος, ώρα» (η σελίδα πρέπει να μένει ανοιχτή).
@@ -1907,7 +1908,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v90</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v91</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -4613,6 +4614,14 @@ Handicap	 -  No handicap
     box.querySelector('button').onclick = ()=>{ box.remove(); try{ navigator.vibrate && navigator.vibrate(0); }catch(e){} };
     document.body.appendChild(box);
   }
+  // v91: QR του τουρνουά για τις εκτυπώσεις
+  function printQrHtml(){
+    if(!CLOUD_TID) return '';
+    const u = tournamentUrl(CLOUD_TID);
+    const src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=4&data='+encodeURIComponent(u);
+    return '<div class="pqr"><img src="'+src+'" alt="QR"><div>Σκανάρετε:<br>ζωντανά αποτελέσματα<br>πότε παίζω · 🔔 ειδοποίηση</div></div>';
+  }
+  const PQR_CSS = '.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}.pqr{flex:0 0 27mm;width:27mm;text-align:center;font-size:8px;line-height:1.15;color:#333}.pqr img{width:26mm;height:26mm;display:block;margin:0 auto 2px}';
   // v87: 🖨 Εκτύπωση προγράμματος — όλες οι φάσεις, ανά μέρα/ώρα, με «πού πηγαίνουν οι παίκτες»
   function printSchedule(){
     const esc = x => String(x==null?'':x).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -4679,6 +4688,7 @@ Handicap	 -  No handicap
  td.f{font-size:12px;width:150px} td.f b{font-size:13px}
  tr.done td{background:#f4f4f4;color:#555} tr.ko td.ph{color:#8a5a00;font-weight:700}
  .foot{margin-top:12px;font-size:11px;color:#555}
+ ${PQR_CSS}
  body.noflow .f, body.noflow th.f{display:none}
  @media print{.tools{display:none} body{padding:0}}
 </style></head><body>
@@ -4686,7 +4696,7 @@ Handicap	 -  No handicap
 <label><input type="checkbox" id="fl" checked> Πού πηγαίνουν οι παίκτες (Νικητής → / Ηττημένος →)</label>
 <label>Σειρά: <select id="ord" style="font-size:15px"><option value="t">κατά ώρα</option><option value="n">κατά αριθμό αγώνα</option></select></label>
 <label><input type="checkbox" id="pl"> Μόνο όσοι δεν έχουν παιχτεί</label></div>
-<h1>${esc(title)}</h1><div class="sub">Πρόγραμμα αγώνων · εκτύπωση ${esc(new Date().toLocaleString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</div>
+<div class="phead"><div><h1>${esc(title)}</h1><div class="sub">Πρόγραμμα αγώνων · εκτύπωση ${esc(new Date().toLocaleString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</div></div>${printQrHtml()}</div>
 <div id="out"></div>
 <div class="foot">${link?('Ζωντανά αποτελέσματα: '+esc(link)+' · '):''}Billiard Traveller</div>
 <script>
@@ -7059,8 +7069,8 @@ function syncFinal16ToKO(seeds){
       'table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #000;height:24px;padding:0 4px;font-size:12px}'+
       'th{background:#eee;font-size:10px}td.no,th.no{width:22px;text-align:center}td.nm{font-weight:bold;line-height:1.1;word-break:break-word}'+
       'th.nm{text-align:left}th.c,td.c{width:10mm}th.first,td:nth-child(3){width:20mm}th.first{font-size:9px}'+
-      'tr{page-break-inside:avoid}thead{display:table-header-group}.foot{margin-top:6px;font-size:10px;color:#555}'+
-      '</style></head><body><h1>'+esc(title)+'</h1><div class="sub">'+[club, dt, names.length+' συμμετοχές'].filter(Boolean).map(esc).join(' · ')+'</div>'+
+      'tr{page-break-inside:avoid}thead{display:table-header-group}.foot{margin-top:6px;font-size:10px;color:#555}'+PQR_CSS+
+      '</style></head><body><div class="phead"><div><h1>'+esc(title)+'</h1><div class="sub">'+[club, dt, names.length+' συμμετοχές'].filter(Boolean).map(esc).join(' · ')+'</div></div>'+printQrHtml()+'</div>'+
       '<table><thead>'+head+'</thead><tbody>'+rows+'</tbody></table><div class="foot">Billiard Traveller</div></body></html>';
     let fr = document.getElementById('btPrintFrame');
     if(fr) fr.remove();
@@ -7068,7 +7078,10 @@ function syncFinal16ToKO(seeds){
     fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(fr);
     const w = fr.contentWindow; w.document.open(); w.document.write(html); w.document.close();
-    setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){ alert('Η εκτύπωση δεν άνοιξε: '+e.message); } }, 300);
+    const go = ()=>{ try{ w.focus(); w.print(); }catch(e){ alert('Η εκτύπωση δεν άνοιξε: '+e.message); } };
+    const qi = w.document.querySelector('.pqr img');   // v91: περιμένει να φορτώσει το QR (έως 4″)
+    if(qi && !qi.complete){ let done=false; const once=()=>{ if(!done){ done=true; setTimeout(go,150); } }; qi.onload=once; qi.onerror=once; setTimeout(once,4000); }
+    else setTimeout(go, 300);
   }
   // v55: το κουμπί YT «ανάβει» όταν ο αγώνας έχει σύνδεσμο
   function ytPaint(){
@@ -7864,7 +7877,7 @@ function syncFinal16ToKO(seeds){
     });
   }
 
-  const APP_VERSION = '90';
+  const APP_VERSION = '91';
   const LOCAL_KEY = CLOUD_TID ? ('BTC_'+CLOUD_TID) : MOSC ? 'BTM_STATE_V1' : GRPFMT ? ('BTG'+KO_SIZE+(KO_SIZE===32?'X':'')+'_STATE_V1') : CAROMK ? ('BTCAR'+SIZE+'K'+KO_SIZE+'_STATE_V1') : POOLFMT ? ('BTP'+SIZE+'K'+KO_SIZE+'_STATE_V1') : (SIZE===64 ? 'BT64_MENU_STATE_V1' : 'BT32_MENU_STATE_V1');   // κάθε μέγεθος έχει το δικό του τουρνουά
 
   function buildAutosaveSnapshot(){
