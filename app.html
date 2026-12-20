@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v95 (20/12/2026) — ▶ LIVE / YouTube στη γραμμή κάθε αγώνα για ΟΛΟΥΣ τους επισκέπτες (κόκκινο που πάλλεται «● LIVE» όσο παίζεται)· 🏆 νικητής με απόφαση διοργάνωσης (αποχώρηση κ.λπ., και σε ισοπαλία) σε κύριους αγώνες και Knock Out, με ένδειξη, εκτύπωση και αφαίρεση· λινκ από το SCOREBOARD 31.150 μόνο όταν το τραπέζι είναι LIVE
   v94 (20/12/2026) — 🔄 ΠΟΛΛΕΣ ΣΥΣΚΕΥΕΣ ADMIN: κάθε αποθήκευση συγχωνεύει ανά αγώνα (κρατά ό,τι άλλαξε η συσκευή, παίρνει τα υπόλοιπα από το cloud) — καμία συσκευή δεν σβήνει πια τα αποτελέσματα των άλλων· ο admin βλέπει ζωντανά τις αλλαγές των άλλων· χωρίς internet ξαναδοκιμάζει μόνο του· «αποτελέσματα μόνο σε αυτή τη συσκευή» → ερώτηση για ανέβασμα· PIN κλαμπ/διοργάνωσης σε πολλές συσκευές μαζί (χρειάζονται οι κανόνες Firebase v94)· λίστα αγώνων: ονόματα πιο αριστερά, η ώρα/τραπέζι δεν πέφτει πάνω στον παίκτη 2
   v93 (18/12/2026) — 🖼 ΑΦΙΣΑ: ανεβαίνει ΑΜΕΣΑ με δικό της ανέβασμα (όχι μαζί με το υπόλοιπο τουρνουά) και επιβεβαιώνεται με ανάγνωση από το cloud → μήνυμα «✔ Η αφίσα ανέβηκε (… KB)» ή η αιτία αποτυχίας (μη αναγνώσιμη εικόνα π.χ. HEIC, πολύ μεγάλη, δικαιώματα/σύνδεση) · κουμπί «🗑 Αφαίρεση αφίσας».
   v92 (18/12/2026) — 📣 ΑΥΤΟΜΑΤΗ ΚΛΗΣΗ ΕΠΟΜΕΝΟΥ: μόλις κλείσει αγώνας (⛔ ή αποτέλεσμα από τραπέζι), καλείται αυτόματα ο επόμενος στη σειρά ώρας (ίδια ώρα → μικρότερος #) που έχει και τους δύο παίκτες, δεν έχει κληθεί και δεν παίζουν αλλού· στο τραπέζι που άδειασε (από την κλήση του αγώνα ή ερώτηση «σε ποιο τραπέζι παίχτηκε;») · με συνδεδεμένα τραπέζια: κλήση μόλις ο αγώνας σταλεί σε τραπέζι · διακόπτης «📣 Αυτόματη κλήση επόμενου» (ανοιχτός).
@@ -1448,6 +1449,12 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   .icon.early.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
   :root:not(.is-admin) .icon.early{display:none}
   .icon.ot{background:#fff1d6;color:#8a5a00;border:1px solid #e2a31b;font-weight:800}
+  .icon.dec{background:#fef3c7;color:#7c2d12;border:1px solid #d97706;font-weight:800}
+  :root:not(.is-admin) .icon.dec{display:none}
+  /* v95: ▶ LIVE / YouTube στη γραμμή — για όλους */
+  .m-live{flex:0 0 auto;border:0;border-radius:8px;background:#c4302b;color:#fff;font:800 13px/1 system-ui,sans-serif;padding:7px 10px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .m-live:hover{filter:brightness(1.12)}
+  .m-live.on{background:#e00;animation:ytPulse 1.6s infinite}
   :root:not(.is-admin) .icon.ot{display:none}
   .lv .m-rcell{gap:6px}
   /* v94: τα ονόματα πιο αριστερά — περισσότερος χώρος δεξιά για ημερομηνία / ώρα / 📣 / τραπέζι (δεν πέφτουν πάνω στον παίκτη 2) */
@@ -1928,7 +1935,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v94</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v95</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2793,6 +2800,7 @@ Handicap	 -  No handicap
       const bBye=(m.playerB.name||'').trim().toUpperCase()==='BYE';
       return (aBye && bBye) ? 'A' : null;
     }
+    if(m.dec==='A' || m.dec==='B') return m.dec;   // v95: νικητής με απόφαση διοργάνωσης (και σε ισοπαλία)
     if(a===b){ const o=m.ot; return (o && +o[0]!==+o[1]) ? (+o[0]>+o[1]?'A':'B') : null; }   // v42: ισοπαλία → νικητής της παράτασης
     return a>b?'A':'B';
   }
@@ -4032,7 +4040,7 @@ Handicap	 -  No handicap
       m.playerB={name:'',points:0,innings:0};
       m.ffA=false; m.ffB=false;
       m.running=false; m.done=false; m.date=''; m.time='';
-      m.youtube=''; m.early=false; m.pin=false;
+      m.youtube=''; m.early=false; m.pin=false; m.dec=null;
     });
 
     for(let i=0;i<N1;i++){
@@ -4422,7 +4430,7 @@ Handicap	 -  No handicap
       if(m.done) row.classList.add('done');
 
       const idb = el('div','id-block');
-      const btnYT  = el('button','icon yt');  btnYT.textContent = 'YT';
+      const btnYT  = el('button','icon yt');  btnYT.textContent = 'YT'; let liveBtn = null;   // v95
       const btnPlay = el('button','icon play'); btnPlay.textContent = T('start');
       const idSpan  = el('div','id'); idSpan.textContent = '#'+m.id;
       const btnStop = el('button','icon stop'); btnStop.textContent = T('stop');
@@ -4623,8 +4631,8 @@ Handicap	 -  No handicap
           }
           const val = (await btPrompt('Επικόλλησε το link του YouTube για τον αγώνα #'+m.id, m.youtube||''));
           if(val){
-            m.youtube = val.trim();
-            saveAutosaveSnapshot();
+            m.youtube = val.trim(); m.ytAuto = false;
+            saveAutosaveSnapshot(); ytPaint();
             dbg('Set YT link',{id:m.id,url:m.youtube});
           }
         }
@@ -4675,14 +4683,16 @@ Handicap	 -  No handicap
       const vsLbl = el('span','m-vs'); vsLbl.textContent='vs';
       const mid = el('div','m-mid'); mid.append(tog, vsLbl);
       const lcell = el('div','m-lcell'); lcell.append(idSpan);
-      const rcell = el('div','m-rcell'); rcell.append(dt, status);
+      liveBtn = mkLiveBtn(()=>m.youtube);
+      const rcell = el('div','m-rcell'); rcell.append(liveBtn, dt, status);
       sum.append(lcell, sA, mid, sB, rcell);
+      const btnDec = mkDecBtn(()=>decMain(m));
 
       // ---- ΠΑΝΕΛ (1–2 γραμμές) ----
       const panel = el('div','m-panel');
       const fld = (label, node)=>{ const w=el('label','pf'); const t=el('span','pf-l'); t.textContent=label; w.append(t,node); return w; };
       const pA = el('div','pp pa'); pA.append(fld('Πόντοι',aPts), fld('Σερί',aRun), fld('Μ.Ο.',aMoy));
-      const pC = el('div','pp pc'); pC.append(fld('Στεκιές',aInn)); const ctr=el('div','pbtns'); ctr.append(btnPlay,btnStop,btnYT,btnEarly,btnOT); pC.append(ctr);
+      const pC = el('div','pp pc'); pC.append(fld('Στεκιές',aInn)); const ctr=el('div','pbtns'); ctr.append(btnPlay,btnStop,btnYT,btnEarly,btnOT,btnDec); pC.append(ctr);
       const pB = el('div','pp pb'); pB.append(fld('Πόντοι',bPts), fld('Σερί',bRun), fld('Μ.Ο.',bMoy));
       bInn.classList.add('inn-mirror');                    // κοινές στεκιές: το 2ο πεδίο μένει κρυφό
       panel.append(pA,pC,pB,hint,bInn);
@@ -4693,7 +4703,7 @@ Handicap	 -  No handicap
       m.dom = {
         row,inA,inB,aPts,aInn,aMoy,bPts,bInn,bMoy,
         dt,dDate:dinp,dTime:tinp,
-        btnPlay,btnStop,btnYT,scA,scB,aRun,bRun,btnEarly
+        btnPlay,btnStop,btnYT,scA,scB,aRun,bRun,btnEarly,liveBtn
       };
       updateWinStyles(m,row);
 
@@ -4866,6 +4876,7 @@ Handicap	 -  No handicap
         let res = '';
         if(m.ffA || m.ffB) res = m.done ? (m.ffA ? 'F.F. – ✔' : '✔ – F.F.') : '⏳ F.F.';
         else if(m.done) res = (+m.playerA.points||0)+' – '+(+m.playerB.points||0);
+        if(m.done && m.dec) res += ' 🏆'+(m.dec==='A'?'←':'→');   // v95: απόφαση διοργάνωσης
         const tW = flowTargetsFrom(m.id,'W'), tL = flowTargetsFrom(m.id,'L');
         let wTo = tW ? '#'+tW.match : (m.id>=TOP_FROM && m.id<=TOP_TO ? 'Knock Out (θέσεις 1–'+KQ+')' : (m.id>=BOT_FROM && m.id<=BOT_TO ? 'Knock Out (θέσεις '+(KQ+1)+'–'+(2*KQ)+')' : ''));
         let lTo = tL ? '#'+tL.match : 'αποκλείεται';
@@ -4889,6 +4900,7 @@ Handicap	 -  No handicap
       let res = '';
       if(km.ffA || km.ffB) res = km.ffA ? 'F.F. – ✔' : '✔ – F.F.';
       else if(played) res = (Number(km.ptsA.value||0))+' – '+(Number(km.ptsB.value||0));
+      if(played && km.dec) res += ' 🏆'+(km.dec==='A'?'←':'→');   // v95
       const t = koNextMap[k];
       rows.push({no:1000+k, disp:'#'+koNo(k), phase:'Knock Out · '+koName(k), A:a||koSrc(k,'A'), B:b||koSrc(k,'B'), aReal:!!a, bReal:!!b,
         date:(km.dateA.value||'').trim(), time:(km.timeB.value||'').trim(), res, wTo: t ? '#'+koNo(t.match) : '🏆 ΝΙΚΗΤΗΣ ΤΟΥΡΝΟΥΑ', lTo:'αποκλείεται'});
@@ -5077,7 +5089,8 @@ function draw(){
     else if(km.ffB) winSide='A';
     else{
       if(!km.root.classList.contains('stopped')) return null;
-      if(pA===pB){ const o=km.ot; if(!(o && +o[0]!==+o[1])) return null; winSide = +o[0]>+o[1] ? 'A' : 'B'; }
+      if(km.dec==='A' || km.dec==='B') winSide = km.dec;   // v95
+      else if(pA===pB){ const o=km.ot; if(!(o && +o[0]!==+o[1])) return null; winSide = +o[0]>+o[1] ? 'A' : 'B'; }
       else winSide = pA>pB ? 'A' : 'B';
     }
     const loseSide= winSide==='A'?'B':'A';
@@ -5910,6 +5923,7 @@ function draw(){
       alert("❗ Ο αγώνας #"+id+" δεν έχει ακόμα και τους δύο παίκτες.");
       return null;
     }
+    if(m.dec==='A' || m.dec==='B') return {name: m.dec==='A'?nA:nB, side:m.dec};   // v95
     const o = m.ot, otW = (pA===pB && o && +o[0]!==+o[1]) ? (+o[0]>+o[1]) : null;
     if(pA===pB && otW===null){
       alert("❗ Ισοπαλία στο παιχνίδι #"+id+". Πατήστε ⏱ για την παράταση.");
@@ -5928,7 +5942,7 @@ function draw(){
 
     const btnOTk = el('button','icon ot'); btnOTk.type='button'; btnOTk.textContent='⏱'; btnOTk.title='Παράταση (σε ισοπαλία)';
     btnOTk.addEventListener('click',(e)=>{ e.stopPropagation(); otKO(id); });
-    let btnStart=null, btnStop=null, num=null, btnYT=null, ptsA=null, innA=null, avgA=null, runA=null, ptsB=null, innB=null, avgB=null, runB=null, pA=null, pB=null, pATitle=null, pBTitle=null, nameA=null, nameB=null, pABox=null, pBBox=null, scA=null, scB=null, dateA=null, timeB=null;
+    let btnStart=null, btnStop=null, num=null, btnYT=null, liveK=null, ptsA=null, innA=null, avgA=null, runA=null, ptsB=null, innB=null, avgB=null, runB=null, pA=null, pB=null, pATitle=null, pBTitle=null, nameA=null, nameB=null, pABox=null, pBBox=null, scA=null, scB=null, dateA=null, timeB=null;
     if(LAYOUT==='cards'){
     const leftbox = el('div','koLeftbox');
     btnStart = el('button','koBtn koStart'); btnStart.textContent='▶';
@@ -6049,14 +6063,16 @@ function draw(){
     const vsLbl = el('span','m-vs'); vsLbl.textContent='vs';
     const midc = el('div','m-mid'); midc.append(tog, vsLbl);
     const lcell = el('div','m-lcell'); lcell.append(num);
-    const rcell = el('div','m-rcell'); rcell.append(dtk, status);
+    liveK = mkLiveBtn(()=>{ const k = koMatches[id]; return k ? k.youtube : ''; });
+    const rcell = el('div','m-rcell'); rcell.append(liveK, dtk, status);
     sum.append(lcell,pA,midc,pB,rcell);
+    const btnDecK = mkDecBtn(()=>decKO(id));
 
     // ---- ΠΑΝΕΛ ----
     const panel = el('div','m-panel');
     const fld = (label, node)=>{ const w=el('label','pf'); const t=el('span','pf-l'); t.textContent=label; w.append(t,node); return w; };
     const ppA = el('div','pp pa'); ppA.append(fld('Πόντοι',ptsA), fld('Σερί',runA), fld('Μ.Ο.',avgA));
-    const ppC = el('div','pp pc'); ppC.append(fld('Στεκιές',innA)); const ctr=el('div','pbtns'); ctr.append(btnStart,btnStop,btnYT,btnOTk); ppC.append(ctr);
+    const ppC = el('div','pp pc'); ppC.append(fld('Στεκιές',innA)); const ctr=el('div','pbtns'); ctr.append(btnStart,btnStop,btnYT,btnOTk,btnDecK); ppC.append(ctr);
     const ppB = el('div','pp pb'); ppB.append(fld('Πόντοι',ptsB), fld('Σερί',runB), fld('Μ.Ο.',avgB));
     innB.classList.add('inn-mirror');
     panel.append(ppA,ppC,ppB,innB);
@@ -6103,7 +6119,7 @@ function draw(){
         if(km && km.youtube) window.open(km.youtube,'_blank');
         else if(ADMIN){
             const v=(await btPrompt('YouTube link για αγώνα #'+id, km?km.youtube:''));
-            if(v){ km.youtube=v.trim(); saveAutosaveSnapshot(); }
+            if(v){ km.youtube=v.trim(); km.ytAuto=false; saveAutosaveSnapshot(); ytPaint(); }
         }else alert('Μόνο Admin.');
     };
 
@@ -6119,7 +6135,7 @@ function draw(){
     }
     nameA.addEventListener('click',(ev)=>{ ev.stopPropagation(); showFFBubble(nameA,{kind:'ko', id, side:'A'}); });
     nameB.addEventListener('click',(ev)=>{ ev.stopPropagation(); showFFBubble(nameB,{kind:'ko', id, side:'B'}); });
-    koMatches[id]={root,nameA,nameB,ptsA,innA,avgA,ptsB,innB,avgB,runA,runB,scA,scB,dateA,timeB,btnStart,btnStop,btnYT,youtube:'',ffA:false,ffB:false};
+    koMatches[id]={root,nameA,nameB,ptsA,innA,avgA,ptsB,innB,avgB,runA,runB,scA,scB,dateA,timeB,btnStart,btnStop,btnYT,liveK,youtube:'',ffA:false,ffB:false,dec:null};
     return root;
 }
 
@@ -6248,7 +6264,7 @@ function syncFinal16ToKO(seeds){
         date:k.dateA.value, time:k.timeB.value,
         youtube:k.youtube||'',
         ffA:!!k.ffA, ffB:!!k.ffB,
-        ot:k.ot||null, white:k.white||'',
+        ot:k.ot||null, white:k.white||'', dec:k.dec||null,
         runA:k.runA?k.runA.value:'', runB:k.runB?k.runB.value:'',
         running:k.root.classList.contains('running'),
         stopped:k.root.classList.contains('stopped'),
@@ -6271,7 +6287,7 @@ function syncFinal16ToKO(seeds){
       k.dateA.value = d.date||'';  k.timeB.value = d.time||'';
       k.youtube = d.youtube||'';
       k.ffA = !!d.ffA; k.ffB = !!d.ffB;
-      k.ot = Array.isArray(d.ot) ? d.ot : null; k.white = d.white || '';
+      k.ot = Array.isArray(d.ot) ? d.ot : null; k.white = d.white || ''; k.dec = (d.dec==='A'||d.dec==='B') ? d.dec : null;
       if(k.runA) k.runA.value = d.runA||''; if(k.runB) k.runB.value = d.runB||'';
       k.nameA.classList.toggle('ff-name', k.ffA);
       k.nameB.classList.toggle('ff-name', k.ffB);
@@ -6308,7 +6324,7 @@ function syncFinal16ToKO(seeds){
       m.playerB={name:'',points:0,innings:0};
       m.ffA=false; m.ffB=false;
       m.running=false; m.done=false; m.date=''; m.time='';
-      m.youtube=''; m.early=false; m.pin=false;
+      m.youtube=''; m.early=false; m.pin=false; m.dec=null;
     });
     tournamentInfoText='';
     bannerDataUrl='';
@@ -6375,7 +6391,7 @@ function syncFinal16ToKO(seeds){
         // v78: παλιά τουρνουά (χωρίς schedPinV) → ό,τι έχει ήδη μέρα/ώρα κλειδώνει, για να μην αλλάξει ποτέ μόνο του
         m.pin = data.schedPinV ? !!md.pin : !!((m.date||'').trim() || (m.time||'').trim());
         m.youtube=md.youtube||'';
-        m.ot=Array.isArray(md.ot)?md.ot:null; m.white=md.white||'';
+        m.ot=Array.isArray(md.ot)?md.ot:null; m.white=md.white||''; m.dec=(md.dec==='A'||md.dec==='B')?md.dec:null;
       });
       try{ pinSyncAll(); }catch(e){}
     }
@@ -6501,15 +6517,66 @@ function syncFinal16ToKO(seeds){
     const wn = r[0] > r[1] ? a : b;
     if((await btAsk('Νικητής στην παράταση: '+wn+' ('+r[0]+'–'+r[1]+')\nΣκορ αγώνα '+pa+'–'+pb+' σε '+inn0+' στεκιές\n\nΚλείσιμο αγώνα #'+koNo(id)+';'))) k.btnStop.onclick();
   }
+  // ===== v95: 🏆 ΝΙΚΗΤΗΣ ΜΕ ΑΠΟΦΑΣΗ ΔΙΟΡΓΑΝΩΣΗΣ — π.χ. ο παίκτης αποχώρησε / δεν θέλει να συνεχίσει (και με ισόπαλο σκορ σε όλα) =====
+  const decEN = ()=> (typeof LANG!=='undefined' && LANG==='en');
+  const decTxt = n => n ? ((decEN()?'🏆 Organizer decision: ':'🏆 Απόφαση διοργάνωσης: ')+n) : '';
+  async function decAsk(no, a, b, pa, pb, cur){
+    if(cur){
+      const curN = cur==='A'?a:b;
+      if(!(await btAsk(decEN() ? ('🏆 Match #'+no+': winner by organizer decision: '+curN+'.\n\nREMOVE the decision? (the match is decided by the score again)') : ('🏆 Αγώνας #'+no+': νικητής με απόφαση διοργάνωσης ο '+curN+'.\n\nΝα ΑΦΑΙΡΕΘΕΙ η απόφαση; (ο αγώνας κρίνεται ξανά από το σκορ)')))) return undefined;
+      return null;
+    }
+    const v = await btPrompt(decEN() ? ('🏆 WINNER BY ORGANIZER DECISION — match #'+no+'\n(e.g. a player withdrew — valid even with a tied score)\nScore: '+a+' '+pa+' – '+pb+' '+b+'\n\nType 1 = winner '+a+'\n         2 = winner '+b) : ('🏆 ΝΙΚΗΤΗΣ ΜΕ ΑΠΟΦΑΣΗ ΔΙΟΡΓΑΝΩΣΗΣ — αγώνας #'+no+'\n(π.χ. αποχώρηση παίκτη — ισχύει και με ισόπαλο σκορ)\nΣκορ: '+a+' '+pa+' – '+pb+' '+b+'\n\nΓράψτε 1 = νικητής '+a+'\n          2 = νικητής '+b), '');
+    if(v===null || v===undefined) return undefined;
+    const t = String(v).trim();
+    if(t!=='1' && t!=='2'){ alert(decEN()?'Type 1 or 2.':'Γράψτε 1 ή 2.'); return undefined; }
+    const side = t==='1' ? 'A' : 'B';
+    if(!(await btAsk(decEN() ? ('Winner of match #'+no+': '+(side==='A'?a:b)+'\n(organizer decision — the match closes and the winner advances)\n\nContinue?') : ('Νικητής του αγώνα #'+no+': '+(side==='A'?a:b)+'\n(απόφαση διοργάνωσης — ο αγώνας κλείνει και ο νικητής προχωρά)\n\nΣυνέχεια;')))) return undefined;
+    return side;
+  }
+  async function decMain(m){
+    if(!ADMIN) return;
+    if(!isRealName(m.playerA.name) || !isRealName(m.playerB.name)){ alert('Ο αγώνας #'+m.id+' δεν έχει ακόμα και τους δύο παίκτες.'); return; }
+    const r = await decAsk(m.id, m.playerA.name, m.playerB.name, +m.playerA.points||0, +m.playerB.points||0, m.dec);
+    if(r===undefined) return;
+    m.dec = r;
+    if(m.dom) updateWinStyles(m, m.dom.row);
+    paintBalls(); recomputeFinalAndStats(); saveAutosaveSnapshot();
+    if(r && !m.done && m.dom) m.dom.btnStop.click();
+  }
+  async function decKO(id){
+    if(!ADMIN) return;
+    const k = koMatches[id]; if(!k) return;
+    const a = k.nameA.value.trim(), b = k.nameB.value.trim();
+    if(!a || !b){ alert('Ο αγώνας #'+koNo(id)+' δεν έχει ακόμα και τους δύο παίκτες.'); return; }
+    if(!k.dec && k.root.classList.contains('stopped')){ alert('Ο αγώνας #'+koNo(id)+' έχει ήδη κλείσει με νικητή.'); return; }
+    const r = await decAsk(koNo(id), a, b, Number(k.ptsA.value||0), Number(k.ptsB.value||0), k.dec);
+    if(r===undefined) return;
+    if(r===null && k.root.classList.contains('stopped')){ alert('Ο αγώνας #'+koNo(id)+' έχει κλείσει και ο νικητής έχει προχωρήσει.\nΓια αλλαγή, ανοίξτε πρώτα τον αγώνα ξανά (↶).'); return; }
+    k.dec = r;
+    paintBalls(); saveAutosaveSnapshot();
+    if(r && !k.root.classList.contains('stopped')) k.btnStop.onclick();
+  }
+  function mkDecBtn(fn){ const b = el('button','icon dec'); b.type='button'; b.textContent='🏆'; b.title=decEN()?'Winner by organizer decision (withdrawal etc. — even on a tie)':'Νικητής με απόφαση διοργάνωσης (αποχώρηση κ.λπ. — και σε ισοπαλία)'; b.addEventListener('click',(e)=>{ e.stopPropagation(); fn(); }); return b; }
+  // ===== v95: ▶ LIVE / YouTube στη γραμμή του αγώνα — το βλέπουν ΟΛΟΙ (επισκέπτες) όταν ο αγώνας έχει λινκ =====
+  function mkLiveBtn(get){ const a = el('button','m-live'); a.type='button'; a.style.display='none'; a.addEventListener('click',(e)=>{ e.stopPropagation(); const u = get(); if(u) window.open(u,'_blank','noopener'); }); return a; }
+  function livePaint(btn, url, running){
+    if(!btn) return;
+    const ok = !!(url && /^https?:\/\//i.test(url));
+    btn.style.display = ok ? '' : 'none';
+    btn.classList.toggle('on', ok && !!running);
+    btn.textContent = ok && running ? '● LIVE' : '▶ YouTube';
+    btn.title = decEN() ? (running ? 'Watch the match LIVE on YouTube' : 'Watch the match on YouTube') : (running ? 'Δείτε τον αγώνα ΖΩΝΤΑΝΑ στο YouTube' : 'Δείτε τον αγώνα στο YouTube');
+  }
   // ⚪ λευκή = 1ος παίκτης (ξεκινά) · 🟡 κίτρινη = 2ος — η σειρά έρχεται από το τραπέζι (μέτρημα σειράς)
   function paintBalls(){
-    const put = (inA, inB, white, row, ot, tie) => {
+    const put = (inA, inB, white, row, ot, tie, dec) => {
       if(inA){ inA.classList.toggle('ballW', white==='A'); inA.classList.toggle('ballY', white==='B'); }
       if(inB){ inB.classList.toggle('ballW', white==='B'); inB.classList.toggle('ballY', white==='A'); }
-      if(row){ const t = tie ? otTxt(ot) : ''; if(t) row.setAttribute('data-ot', t); else row.removeAttribute('data-ot'); }
+      if(row){ const t = (dec ? decTxt(dec) : '') || (tie ? otTxt(ot) : ''); if(t) row.setAttribute('data-ot', t); else row.removeAttribute('data-ot'); }
     };
-    matches.forEach(m=>{ if(m.dom) put(m.dom.inA, m.dom.inB, m.white, m.dom.row, m.ot, (+m.playerA.points||0)===(+m.playerB.points||0)); });
-    for(let id=KO_FIRST; id<=55; id++){ const k = koMatches[id]; if(k) put(k.nameA, k.nameB, k.white, k.root, k.ot, Number(k.ptsA.value||0)===Number(k.ptsB.value||0)); }
+    matches.forEach(m=>{ if(m.dom) put(m.dom.inA, m.dom.inB, m.white, m.dom.row, m.ot, (+m.playerA.points||0)===(+m.playerB.points||0), m.dec && (m.dec==='A'?m.playerA.name:m.playerB.name)); });
+    for(let id=KO_FIRST; id<=55; id++){ const k = koMatches[id]; if(k) put(k.nameA, k.nameB, k.white, k.root, k.ot, Number(k.ptsA.value||0)===Number(k.ptsB.value||0), k.dec && (k.dec==='A'?k.nameA.value:k.nameB.value)); }
   }
 
   // ================= 🎱 v35: ΤΡΑΠΕΖΙΑ — σύνδεση με Billiard Traveller SCOREBOARD =================
@@ -7318,9 +7385,12 @@ function syncFinal16ToKO(seeds){
     try{
       matches.forEach(m=>{ const b = m && m.dom && m.dom.btnYT; if(b){ b.classList.toggle('has', !!m.youtube); b.title = m.youtube ? '▶ Δείτε τον αγώνα στο YouTube' : 'YouTube'; } });
       for(let id=KO_FIRST; id<=55; id++){ const k = koMatches[id]; if(k && k.btnYT){ k.btnYT.classList.toggle('has', !!k.youtube); k.btnYT.title = k.youtube ? '▶ Δείτε τον αγώνα στο YouTube' : 'YouTube'; } }
+      // v95: ▶ LIVE στη γραμμή για όλους
+      matches.forEach(m=>{ if(m && m.dom) livePaint(m.dom.liveBtn, m.youtube, m.running && !m.done); });
+      for(let id=KO_FIRST; id<=55; id++){ const k = koMatches[id]; if(k) livePaint(k.liveK, k.youtube, k.root.classList.contains('running') && !k.root.classList.contains('stopped')); }
     }catch(e){}
   }
-  setInterval(ytPaint, 5000);
+  setInterval(ytPaint, 3000);
   // ================= 🎉 v56: ΕΙΚΟΝΕΣ ΝΙΚΗΤΩΝ (Top 4 + Τελική 16άδα) για Facebook / Instagram =================
   function koRankRows(){
     const totals = collectKnockoutTotals();
@@ -8160,7 +8230,7 @@ function syncFinal16ToKO(seeds){
         date: m.date,
         time: m.time,
         youtube: m.youtube || '',
-        ot: m.ot || null, white: m.white || ''
+        ot: m.ot || null, white: m.white || '', dec: m.dec || null
       })),
       titles,
       sponsorsEnabled,
@@ -8213,7 +8283,7 @@ function syncFinal16ToKO(seeds){
       m.done = false;
       m.date = '';
       m.time = '';
-      m.youtube = ''; m.early = false;
+      m.youtube = ''; m.early = false; m.dec = null;
     });
     renderForm();
     renderMatches();
