@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v94 (20/12/2026) — 🔄 ΠΟΛΛΕΣ ΣΥΣΚΕΥΕΣ ADMIN: κάθε αποθήκευση συγχωνεύει ανά αγώνα (κρατά ό,τι άλλαξε η συσκευή, παίρνει τα υπόλοιπα από το cloud) — καμία συσκευή δεν σβήνει πια τα αποτελέσματα των άλλων· ο admin βλέπει ζωντανά τις αλλαγές των άλλων· χωρίς internet ξαναδοκιμάζει μόνο του· «αποτελέσματα μόνο σε αυτή τη συσκευή» → ερώτηση για ανέβασμα· PIN κλαμπ/διοργάνωσης σε πολλές συσκευές μαζί (χρειάζονται οι κανόνες Firebase v94)· λίστα αγώνων: ονόματα πιο αριστερά, η ώρα/τραπέζι δεν πέφτει πάνω στον παίκτη 2
   v93 (18/12/2026) — 🖼 ΑΦΙΣΑ: ανεβαίνει ΑΜΕΣΑ με δικό της ανέβασμα (όχι μαζί με το υπόλοιπο τουρνουά) και επιβεβαιώνεται με ανάγνωση από το cloud → μήνυμα «✔ Η αφίσα ανέβηκε (… KB)» ή η αιτία αποτυχίας (μη αναγνώσιμη εικόνα π.χ. HEIC, πολύ μεγάλη, δικαιώματα/σύνδεση) · κουμπί «🗑 Αφαίρεση αφίσας».
   v92 (18/12/2026) — 📣 ΑΥΤΟΜΑΤΗ ΚΛΗΣΗ ΕΠΟΜΕΝΟΥ: μόλις κλείσει αγώνας (⛔ ή αποτέλεσμα από τραπέζι), καλείται αυτόματα ο επόμενος στη σειρά ώρας (ίδια ώρα → μικρότερος #) που έχει και τους δύο παίκτες, δεν έχει κληθεί και δεν παίζουν αλλού· στο τραπέζι που άδειασε (από την κλήση του αγώνα ή ερώτηση «σε ποιο τραπέζι παίχτηκε;») · με συνδεδεμένα τραπέζια: κλήση μόλις ο αγώνας σταλεί σε τραπέζι · διακόπτης «📣 Αυτόματη κλήση επόμενου» (ανοιχτός).
   v91 (18/12/2026) — 🔳 QR του τουρνουά (πάνω δεξιά, ~26mm, «Σκανάρετε: ζωντανά αποτελέσματα · πότε παίζω · 🔔 ειδοποίηση») στις εκτυπώσεις: πρόγραμμα αγώνων και λίστα συμμετοχών.
@@ -1449,6 +1450,23 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   .icon.ot{background:#fff1d6;color:#8a5a00;border:1px solid #e2a31b;font-weight:800}
   :root:not(.is-admin) .icon.ot{display:none}
   .lv .m-rcell{gap:6px}
+  /* v94: τα ονόματα πιο αριστερά — περισσότερος χώρος δεξιά για ημερομηνία / ώρα / 📣 / τραπέζι (δεν πέφτουν πάνω στον παίκτη 2) */
+  @media (min-width:981px) and (max-width:1439px){
+    .lv .m-sum{grid-template-columns:46px minmax(0,1fr) 40px minmax(0,1fr) !important;column-gap:6px;row-gap:2px}
+    .lv .m-rcell{grid-column:2 / -1;grid-row:2;justify-content:flex-end}
+  }
+  @media (min-width:1440px){
+    .lv .m-sum{grid-template-columns:46px minmax(0,1fr) 40px minmax(0,1fr) 410px !important;column-gap:6px}
+  }
+  @media (max-width:980px){
+    .lv .m-rcell{min-width:0;flex-wrap:wrap;row-gap:3px}
+    .lv .m-rcell .datetime{flex-wrap:wrap;justify-content:center;max-width:100%;row-gap:2px}
+  }
+  @media (min-width:981px){
+    .lv .m-lcell{padding-left:0}
+    .lv .m-rcell{min-width:0;flex-wrap:wrap;row-gap:3px}
+    .lv .m-rcell .datetime{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+  }
   #timeWrap .tday{margin:14px 0 6px;padding:6px 12px;border-radius:10px;background:#0f3d3e;color:#ffd166;font-weight:900;font-size:17px}
   #timeWrap .tslot{margin:10px 0 4px;font-weight:900;font-size:15px;opacity:.85}
   #timeWrap .round-box-t{display:flex;flex-direction:column;gap:8px}
@@ -1910,7 +1928,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v93</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v94</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2968,7 +2986,7 @@ Handicap	 -  No handicap
     if(u.isAnonymous){ const c = pinStoredClub(); if(c){ r.pin = c; r.club = c; r.name = c; return r; }   // v48: PIN
       // v62: admin διοργάνωσης (PIN τουρνουά) — μόνο για το συγκεκριμένο τουρνουά
       let dt = ''; try{ dt = localStorage.getItem('bt_dir') || ''; }catch(e){}
-      if(dt && dt===CLOUD_TID){ try{ const ds = await fbDb.collection('directors').doc(dt).get(); if(ds.exists && (ds.data()||{}).uid===u.uid){ r.director = true; r.directorTid = dt; r.name = 'Διοργανωτής'; } }catch(e){} }
+      if(dt && dt===CLOUD_TID){ try{ const ds = await fbDb.collection('directors').doc(dt).get(); if(ds.exists && ((ds.data()||{}).uid===u.uid || (((ds.data()||{}).devs||{})[u.uid] && ((ds.data()||{}).devs||{})[u.uid]===(ds.data()||{}).pin))){ r.director = true; r.directorTid = dt; r.name = 'Διοργανωτής'; } }catch(e){} }
       if(!r.director){ let cb = ''; try{ cb = localStorage.getItem('bt_capb') || ''; }catch(e){}   // v71: αρχηγός Ομάδας Β
         if(cb && cb===CLOUD_TID){ try{ const cs = await fbDb.collection('captains').doc(cb).get(); if(cs.exists && (cs.data()||{}).uid===u.uid){ r.capb = true; r.name = 'Αρχηγός Β'; } }catch(e){} } }
       return r; }
@@ -3002,6 +3020,7 @@ Handicap	 -  No handicap
     if(wasAdmin!==ADMIN) applyAdminState();
     refreshCloudPanel();
     if(ADMIN && CLOUD_TID) setCloudBadge('☁ Online','ok');
+    if(ADMIN && CLOUD_TID && cloudDoc.loaded){ if(syncDirty) cloudSchedulePush(); if(syncRecover) setTimeout(()=>{ try{ syncOfferRecover(); }catch(e){} }, 800); }   // v94
     if(typeof tblRefreshMode==='function') tblRefreshMode();
     if(canPublishRole() && CLOUD_TID && cloudDoc.loaded && !ADMIN && !cloudOwnerWarned){
       cloudOwnerWarned = true;
@@ -3063,23 +3082,143 @@ Handicap	 -  No handicap
     clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(cloudPushNow, 1200);
   }
+  // ===== v94: ΠΟΛΛΕΣ ΣΥΣΚΕΥΕΣ ADMIN ΤΑΥΤΟΧΡΟΝΑ — συγχώνευση αλλαγών ανά αγώνα =====
+  // Κάθε συσκευή θυμάται τι είδε τελευταία από το cloud (βάση). Στην αποθήκευση διαβάζει το cloud,
+  // κρατά ΜΟΝΟ ό,τι άλλαξε η ίδια και παίρνει όλα τα υπόλοιπα από το cloud → καμία συσκευή δεν σβήνει τα νεότερα των άλλων.
+  let syncBaseR = null, syncBaseL = null, syncDirty = false, syncBusy = false, syncPendingRemote = null, syncRetryT = null, syncRecover = null;
+  const syncKey = ()=> 'BTCB_'+CLOUD_TID;
+  const sJ = v => JSON.stringify(v===undefined ? null : v);
+  function syncNorm(st){
+    if(!st || typeof st!=='object') return st;
+    const o = JSON.parse(JSON.stringify(st));
+    delete o.timestamp; o.bannerData = ''; o.bannerImages = [];
+    if(o.sponsors && typeof o.sponsors==='object') Object.keys(o.sponsors).forEach(k=>{ if(o.sponsors[k]) o.sponsors[k].images = []; });
+    return o;
+  }
+  const syncIsObj = v => v && typeof v==='object' && !Array.isArray(v);
+  function syncMerge(bR, bL, L, R, depth){
+    const lc = sJ(L)!==sJ(bL), rc = sJ(R)!==sJ(bR);
+    if(!lc) return R===undefined ? L : R;          // εδώ δεν άλλαξε τίποτα → ό,τι έχει το cloud
+    if(!rc) return L;                              // άλλαξε μόνο εδώ → το δικό μας
+    if(depth < 3){                                 // άλλαξαν και τα δύο → πιο μέσα (αγώνας → πεδίο)
+      if(syncIsObj(L) && syncIsObj(R)){
+        const out = {}, keys = new Set([...Object.keys(R), ...Object.keys(L)]);
+        keys.forEach(k=>{ const v = syncMerge(syncIsObj(bR)?bR[k]:undefined, syncIsObj(bL)?bL[k]:undefined, L[k], R[k], depth+1); if(v!==undefined) out[k] = v; });
+        return out;
+      }
+      if(Array.isArray(L) && Array.isArray(R) && L.length===R.length){
+        return L.map((x,i)=> syncMerge(Array.isArray(bR)?bR[i]:undefined, Array.isArray(bL)?bL[i]:undefined, x, R[i], depth+1));
+      }
+    }
+    return L;                                      // πραγματική σύγκρουση στο ίδιο πεδίο → η συσκευή που αποθηκεύει τώρα
+  }
+  function syncMergeState(bR, bL, L, R){
+    if(!bR || !bL || !L || !R) return null;
+    const M = syncMerge(bR, bL, L, R, 0);
+    const seen = new Set(), calls = [];             // κλήσεις παικτών: ένωση (καμία δεν χάνεται)
+    [...(R.calls||[]), ...(L.calls||[])].forEach(c=>{ if(!c) return; const k = (c.key||'')+'|'+(c.ts||''); if(seen.has(k)) return; seen.add(k); calls.push(c); });
+    calls.sort((a,b)=>(a.ts||0)-(b.ts||0)); M.calls = calls.slice(-40);
+    return M;
+  }
+  function syncSaveBase(){ try{ localStorage.setItem(syncKey(), JSON.stringify({r:syncBaseR, l:syncBaseL, at:Date.now()})); }catch(e){} }
+  function syncSetBase(remoteNorm){ syncBaseR = remoteNorm; syncBaseL = syncNorm(buildAutosaveSnapshot()); syncSaveBase(); }
+  // Εφαρμογή μιας κατάστασης εδώ χωρίς να χαθούν αφίσα / εικόνες χορηγών της συσκευής
+  function syncApplyLocal(st){
+    const cur = buildAutosaveSnapshot(), d = JSON.parse(JSON.stringify(st));
+    d.bannerData = cur.bannerData; d.bannerImages = cur.bannerImages;
+    if(cur.sponsors){ d.sponsors = d.sponsors || {}; Object.keys(cur.sponsors).forEach(k=>{ d.sponsors[k] = Object.assign({}, d.sponsors[k]||{}, {images: cur.sponsors[k].images||[]}); }); }
+    const y = window.scrollY;
+    cloudApplying = true;
+    try{ applyBackup(d); } finally { cloudApplying = false; }
+    try{ posterPreviewSync(); }catch(e){}
+    window.scrollTo(0, y);
+    try{ notifyBarUi(); notifyCheck(); refreshViewerSearch(); markEmptyInfo(); meRender(); }catch(e){}
+    try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(buildAutosaveSnapshot())); }catch(e){}
+  }
+  const syncTyping = ()=>{ const a = document.activeElement; return !!(a && a!==document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('#pinBox')); };
+  // Αλλαγή από άλλη συσκευή ενώ είμαστε admin → συγχώνευση (όχι αντικατάσταση)
+  function syncOnRemote(doc){
+    if(!doc || !doc.state) return;
+    if(syncTyping()){ syncPendingRemote = doc; return; }   // δεν αλλάζουμε την οθόνη την ώρα που γράφεις
+    syncPendingRemote = null;
+    let R; try{ R = syncNorm(JSON.parse(doc.state)); }catch(e){ return; }
+    if(!syncBaseR || !syncBaseL){ cloudApplyRemote(doc); syncSetBase(R); return; }
+    const L = syncNorm(buildAutosaveSnapshot());
+    const M = syncMergeState(syncBaseR, syncBaseL, L, R) || R;
+    if(sJ(M)!==sJ(L)) syncApplyLocal(M);
+    if(typeof doc.poster==='string' && !posterDirty && doc.poster !== (bannerDataUrl||'')){ bannerDataUrl = doc.poster; bannerImages = doc.poster ? [doc.poster] : []; try{ posterPreviewSync(); }catch(e){} }
+    if(sJ(M)===sJ(R)) syncSetBase(R);                 // ίδια με το cloud → νέα βάση
+    else { syncDirty = true; cloudSchedulePush(); }   // έχουμε κι εμείς αλλαγές που δεν ανέβηκαν → ανεβαίνουν (η βάση μένει ίδια ως τότε)
+    const ts = doc.updatedAt && doc.updatedAt.toDate ? doc.updatedAt.toDate() : new Date();
+    if(!syncDirty) setCloudBadge('☁ Online · ενημερώθηκε '+fmtTime(ts.getHours()*60+ts.getMinutes())+(doc.updatedBy?' ('+String(doc.updatedBy).split('@')[0]+')':''),'ok');
+  }
+  document.addEventListener('focusout', ()=>{ setTimeout(()=>{ if(syncPendingRemote && !syncTyping()) syncOnRemote(syncPendingRemote); }, 500); });
+  window.addEventListener('online', ()=>{ if(syncDirty) cloudSchedulePush(); });
+  // Αποτελέσματα που υπάρχουν σε αυτή τη συσκευή αλλά όχι online (παλιά έκδοση / χωρίς internet / σβήστηκαν από άλλη συσκευή)
+  function syncAheadList(L, R){
+    const out = [];
+    (L.matches||[]).forEach((m,i)=>{ const r = (R.matches||[])[i]; if(m && m.done && !(r && r.done)) out.push({kind:'m', i, no:'#'+(m.id||i+1)}); });
+    const lk = L.ko||{}, rk = R.ko||{};
+    Object.keys(lk).forEach(k=>{ const a = lk[k]; if(!a) return; const done = a.stopped||a.done, rdone = rk[k] && (rk[k].stopped||rk[k].done); if(done && !rdone) out.push({kind:'k', k, no:'#'+k}); });
+    return out;
+  }
+  async function syncOfferRecover(){
+    if(!syncRecover || !ADMIN || !cloudCanEdit()) return;
+    const {L, list} = syncRecover; syncRecover = null;
+    if(!(await btAsk('⚠ Αυτή η συσκευή έχει '+list.length+' αποτελέσματα που ΔΕΝ υπάρχουν online:\n'+list.map(x=>x.no).join(', ')+'\n\nΝα ανέβουν τώρα στο cloud; (Τα υπόλοιπα αποτελέσματα του cloud μένουν ως έχουν.)'))) return;
+    const cur = syncNorm(buildAutosaveSnapshot());
+    list.forEach(x=>{ if(x.kind==='m'){ cur.matches[x.i] = L.matches[x.i]; } else { cur.ko = cur.ko || {}; cur.ko[x.k] = L.ko[x.k]; } });
+    syncApplyLocal(cur);
+    try{ recomputeFinalAndStats(); }catch(e){}
+    saveAutosaveSnapshot();
+    setCloudBadge('☁ Ανεβαίνουν τα αποτελέσματα αυτής της συσκευής…','busy');
+  }
+  function syncRetryLater(){ clearTimeout(syncRetryT); syncRetryT = setTimeout(()=>{ if(syncDirty) cloudPushNow(); }, 15000); }
   async function cloudPushNow(){
     if(cloudDeleted) return;
     if(!CLOUD_TID || !cloudReady() || !ADMIN || !cloudCanEdit()) return;
+    if(!cloudDoc.loaded){ clearTimeout(cloudPushTimer); cloudPushTimer = setTimeout(cloudPushNow, 1500); return; }   // v94: ποτέ πριν διαβάσουμε το cloud
+    if(syncBusy){ syncDirty = true; return; }
+    syncBusy = true; syncDirty = false;
+    const sendPoster = posterDirty;
+    let merged = null, Lcap = null;
     try{
-      const pl = cloudPayload();
-      const sendPoster = posterDirty;
-      if(sendPoster){ const ps = (Array.isArray(bannerImages) && bannerImages[0]) || bannerDataUrl || ''; if(ps && ps.length < 700000) pl.poster = ps; }
-      await fbDb.collection('tournaments').doc(CLOUD_TID).set(pl, {merge:true});
+      const ref = fbDb.collection('tournaments').doc(CLOUD_TID);
+      await fbDb.runTransaction(async tx=>{
+        const ds = await tx.get(ref);
+        const pl = cloudPayload();
+        Lcap = syncNorm(JSON.parse(pl.state));
+        merged = Lcap;
+        if(ds.exists && ds.data().state){
+          let R = null; try{ R = syncNorm(JSON.parse(ds.data().state)); }catch(e){}
+          if(R && syncBaseR && syncBaseL) merged = syncMergeState(syncBaseR, syncBaseL, Lcap, R) || Lcap;
+        }
+        pl.state = JSON.stringify(merged);
+        if(sendPoster){ const ps = (Array.isArray(bannerImages) && bannerImages[0]) || bannerDataUrl || ''; if(ps && ps.length < 700000) pl.poster = ps; }
+        tx.set(ref, pl, {merge:true});
+      });
       if(sendPoster) posterDirty = false;
+      syncBaseR = merged; syncBaseL = Lcap;
+      const now = syncNorm(buildAutosaveSnapshot());
+      if(sJ(merged)!==sJ(Lcap)){                         // ήρθαν και αλλαγές άλλων συσκευών
+        if(sJ(now)===sJ(Lcap) && !syncTyping()){ syncApplyLocal(merged); syncBaseL = syncNorm(buildAutosaveSnapshot()); }
+        else syncDirty = true;                            // γράφεις τώρα → θα εφαρμοστούν στην επόμενη αποθήκευση
+      } else if(sJ(now)!==sJ(Lcap)) syncDirty = true;
+      syncSaveBase();
       const t = new Date();
       setCloudBadge('☁ Online · ενημερώθηκε '+fmtTime(t.getHours()*60+t.getMinutes()),'ok');
     }catch(e){
       console.warn('cloud push failed', e);
+      syncDirty = true;
       if(e && e.code==='permission-denied'){   // v59: εξήγηση αντί για σκέτο κωδικό
-        const me = cloudRole.pin ? ('admin κλαμπ «'+cloudRole.pin+'»') : (emailOf(cloudUser) || 'χωρίς σύνδεση');
+        const me = cloudRole.pin ? ('admin κλαμπ «'+cloudRole.pin+'»') : cloudRole.director ? 'admin διοργάνωσης (PIN)' : (emailOf(cloudUser) || 'χωρίς σύνδεση');
         setCloudBadge('⚠ Δεν ανέβηκε: δεν υπάρχει δικαίωμα · εσείς: '+me+' · τουρνουά κλαμπ: «'+(cloudDoc.club||'—')+'» · ιδιοκτήτης: '+(cloudDoc.ownerRaw||cloudDoc.owner||'—'),'err');
-      } else setCloudBadge('⚠ Δεν ανέβηκε ('+(e.code||'σφάλμα')+')','err');
+      } else { setCloudBadge('⚠ Δεν ανέβηκε ακόμα ('+(e.code||'χωρίς internet')+') — θα ξαναδοκιμάσει μόνο του','err'); }
+      syncRetryLater();
+    } finally {
+      syncBusy = false;
+      if(syncDirty && !syncRetryT){ clearTimeout(cloudPushTimer); cloudPushTimer = setTimeout(cloudPushNow, 1500); }
+      if(!syncDirty){ clearTimeout(syncRetryT); syncRetryT = null; }
     }
   }
   function cloudApplyRemote(doc){
@@ -3160,8 +3299,24 @@ Handicap	 -  No handicap
         if(cloudDocDeleted){ cloudDeleted = true; const vu=$('#viewerUpdated'); if(vu) vu.textContent='🗑 Το τουρνουά έχει διαγραφεί από τον διοργανωτή.'; }
         else if(cloudDeleted && !ADMIN){ cloudDeleted = false; }
         tourDeletedUi();
-        // ο admin φορτώνει μία φορά (για να μη χάνει ό,τι γράφει)· οι παίκτες βλέπουν κάθε αλλαγή ζωντανά
-        if(first || !ADMIN){ cloudApplyRemote(ds.data()); }
+        // v94: η πρώτη φόρτωση / οι θεατές παίρνουν το cloud· ο admin ΣΥΓΧΩΝΕΥΕΙ τις αλλαγές των άλλων συσκευών ζωντανά
+        if(first){
+          const d0 = ds.data(), L0 = syncNorm(buildAutosaveSnapshot());
+          let stored = null; try{ stored = JSON.parse(localStorage.getItem(syncKey())||'null'); }catch(e){}
+          cloudApplyRemote(d0);
+          let R0 = null; try{ R0 = syncNorm(JSON.parse(d0.state)); }catch(e){}
+          if(R0){
+            if(stored && stored.r && stored.l && sJ(L0)!==sJ(stored.l)){        // αυτή η συσκευή είχε αλλαγές που δεν ανέβηκαν
+              const M0 = syncMergeState(stored.r, stored.l, L0, R0);
+              if(M0 && sJ(M0)!==sJ(R0)){ syncApplyLocal(M0); syncBaseR = stored.r; syncBaseL = stored.l; syncDirty = true; }
+              else syncSetBase(R0);
+            } else {
+              syncSetBase(R0);
+              if(!stored){ const list = syncAheadList(L0, R0); if(list.length) syncRecover = {L:L0, list}; }
+            }
+          }
+        } else if(!ADMIN){ cloudApplyRemote(ds.data()); try{ syncSetBase(syncNorm(JSON.parse(ds.data().state))); }catch(e){} }
+        else if(!ds.metadata.hasPendingWrites){ syncOnRemote(ds.data()); }
         first = false;
         if(!wasLoaded) cloudRecomputeAdmin();
       }, err=>{
@@ -3386,7 +3541,8 @@ Handicap	 -  No handicap
     const club = cloudRole.pin, uid = cloudUser.uid;
     pinUnsub = fbDb.collection('clubsess').doc(club).onSnapshot(ds=>{
       const d = ds.exists ? ds.data() : null;
-      if(d && d.uid && d.uid !== uid){
+      let multi = ''; try{ multi = localStorage.getItem('bt_pin_multi')||''; }catch(e){}
+      if(d && d.uid && d.uid !== uid && !multi){   // v94: με τους νέους κανόνες δεν διώχνει τις άλλες συσκευές
         try{ localStorage.removeItem(PIN_KEY); }catch(e){}
         cloudRole = {super:false, publisher:false, name:'', facebook:'', club:'', pin:''};
         cloudRecomputeAdmin();
@@ -3406,8 +3562,10 @@ Handicap	 -  No handicap
       if(cloudUser && !cloudUser.isAnonymous) await fbAuth.signOut();
       if(!fbAuth.currentUser) await fbAuth.signInAnonymously();
       const uid = fbAuth.currentUser.uid;
-      try{ await fbDb.collection('directors').doc(CLOUD_TID).update({pin, uid, at:Date.now(), label:devLabel()}); }
-      catch(e){ pinBusy = false; err.textContent = '✖ Λάθος PIN (ή δεν έχει οριστεί PIN διοργάνωσης για αυτό το τουρνουά)'; return; }
+      try{ await fbDb.collection('directors').doc(CLOUD_TID).update({pin, uid, at:Date.now(), label:devLabel(), ['devs.'+uid]:pin}); }   // v94: πολλές συσκευές
+      catch(e0){
+        try{ await fbDb.collection('directors').doc(CLOUD_TID).update({pin, uid, at:Date.now(), label:devLabel()}); }
+        catch(e){ pinBusy = false; err.textContent = '✖ Λάθος PIN (ή δεν έχει οριστεί PIN διοργάνωσης για αυτό το τουρνουά)'; return; } }
       try{ localStorage.removeItem(PIN_KEY); localStorage.setItem('bt_dir', CLOUD_TID); }catch(e){}
       cloudUser = fbAuth.currentUser;
       cloudRole = {super:false, publisher:false, name:'Διοργανωτής', facebook:'', club:'', pin:'', director:true, directorTid:CLOUD_TID};
@@ -3422,7 +3580,7 @@ Handicap	 -  No handicap
     const uid = cloudUser.uid, kick = ()=>{ if(!cloudRole.director) return; try{ localStorage.removeItem('bt_dir'); }catch(e){}
       cloudRole = {super:false, publisher:false, name:'', facebook:'', club:'', pin:''}; document.documentElement.classList.remove('is-director'); cloudRecomputeAdmin();
       alert('👤 Η σύνδεση διοργανωτή έληξε (συνδέθηκε άλλος διοργανωτής ή άλλαξε το PIN).\n\nΕδώ η εφαρμογή συνεχίζει μόνο σε προβολή.'); fbAuth.signOut(); };
-    dirUnsub = fbDb.collection('directors').doc(cloudRole.directorTid).onSnapshot(ds=>{ const d = ds.exists ? ds.data() : null; if(!d || d.uid!==uid) kick(); }, ()=>kick());
+    dirUnsub = fbDb.collection('directors').doc(cloudRole.directorTid).onSnapshot(ds=>{ const d = ds.exists ? ds.data() : null; if(!d || (d.uid!==uid && !(d.devs && d.pin && d.devs[uid]===d.pin))) kick(); }, ()=>kick());   // v94
   }
   async function dirSetPin(){
     if(!CLOUD_TID || !ADMIN || cloudRole.director){ return; }
@@ -3464,8 +3622,13 @@ Handicap	 -  No handicap
       if(cloudUser && !cloudUser.isAnonymous) await fbAuth.signOut();
       if(!fbAuth.currentUser) await fbAuth.signInAnonymously();
       const uid = fbAuth.currentUser.uid, label = devLabel(), at = Date.now();
-      try{ await fbDb.collection('clubadmin').doc(club).set({pin, uid, at, label}, {merge:true}); }
-      catch(e){ pinBusy = false; err.textContent = '✖ Λάθος PIN (ή δεν έχει οριστεί PIN για αυτό το κλαμπ)'; return; }
+      // v94: η συσκευή μπαίνει στη λίστα συσκευών (devs) → ο κωδικός ισχύει ταυτόχρονα σε κινητό, PC, ταμπλέτα
+      let multi = true;
+      try{ await fbDb.collection('clubadmin').doc(club).set({pin, uid, at, label, devs:{[uid]:pin}}, {merge:true}); }
+      catch(e0){ multi = false;
+        try{ await fbDb.collection('clubadmin').doc(club).set({pin, uid, at, label}, {merge:true}); }   // παλιοί κανόνες Firebase
+        catch(e){ pinBusy = false; err.textContent = '✖ Λάθος PIN (ή δεν έχει οριστεί PIN για αυτό το κλαμπ)'; return; } }
+      try{ localStorage.setItem('bt_pin_multi', multi ? '1' : ''); }catch(e){}
       await fbDb.collection('clubsess').doc(club).set({uid, label, at});
       try{ localStorage.setItem(PIN_KEY, club); localStorage.setItem('bt_pin_last', club); }catch(e){}
       cloudUser = fbAuth.currentUser;
