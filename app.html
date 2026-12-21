@@ -1,6 +1,8 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v98 (21/12/2026) — ανοιχτό πάνελ αγώνα (admin): στοιχεία παίκτη κάτω από το όνομά του (συμμετρικά με τη γραμμή), μεγάλα νούμερα πόντων/σερί/στεκιών/Μ.Ο. και μεγαλύτερα κουμπιά· στεκιές + κουμπιά δεξιά (μεγάλη οθόνη) ή σε 2η γραμμή (λάπτοπ)
+  v97 (21/12/2026) — «Καθαρισμός» / νέο τουρνουά / κλήρωση: σβήνουν και η ένδειξη ΠΑΡΑΤΑΣΗΣ, η λευκή μπάλα και το 📌 (έμενε π.χ. «Παράταση 1–0» στον #1)
   v96 (20/12/2026) — 🛡 ΔΙΟΡΘΩΣΗ συγχρονισμού: μια συσκευή με παλιό τοπικό αντίγραφο ΔΕΝ μπορεί πια να το περάσει για δική της αλλαγή (έσβησε τα Knock Out 14:54)· συγχώνευση στο άνοιγμα μόνο αν η συσκευή είχε πραγματικά αλλαγές admin που δεν ανέβηκαν· το τοπικό αντίγραφο ενημερώνεται σε κάθε λήψη από το cloud
   v95 (20/12/2026) — ▶ LIVE / YouTube στη γραμμή κάθε αγώνα για ΟΛΟΥΣ τους επισκέπτες (κόκκινο που πάλλεται «● LIVE» όσο παίζεται)· 🏆 νικητής με απόφαση διοργάνωσης (αποχώρηση κ.λπ., και σε ισοπαλία) σε κύριους αγώνες και Knock Out, με ένδειξη, εκτύπωση και αφαίρεση· λινκ από το SCOREBOARD 31.150 μόνο όταν το τραπέζι είναι LIVE
   v94 (20/12/2026) — 🔄 ΠΟΛΛΕΣ ΣΥΣΚΕΥΕΣ ADMIN: κάθε αποθήκευση συγχωνεύει ανά αγώνα (κρατά ό,τι άλλαξε η συσκευή, παίρνει τα υπόλοιπα από το cloud) — καμία συσκευή δεν σβήνει πια τα αποτελέσματα των άλλων· ο admin βλέπει ζωντανά τις αλλαγές των άλλων· χωρίς internet ξαναδοκιμάζει μόνο του· «αποτελέσματα μόνο σε αυτή τη συσκευή» → ερώτηση για ανέβασμα· PIN κλαμπ/διοργάνωσης σε πολλές συσκευές μαζί (χρειάζονται οι κανόνες Firebase v94)· λίστα αγώνων: ονόματα πιο αριστερά, η ώρα/τραπέζι δεν πέφτει πάνω στον παίκτη 2
@@ -1458,6 +1460,22 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   .m-live.on{background:#e00;animation:ytPulse 1.6s infinite}
   :root:not(.is-admin) .icon.ot{display:none}
   .lv .m-rcell{gap:6px}
+  /* v98: το ανοιχτό πάνελ στοιχισμένο με τη γραμμή — παίκτης Α κάτω από τον Α, παίκτης Β κάτω από τον Β, μεγάλα νούμερα */
+  @media (min-width:981px){
+    .lv .m-panel{grid-template-columns:46px minmax(0,1fr) 40px minmax(0,1fr) !important;column-gap:6px;row-gap:10px;padding:10px 12px 12px 12px !important;align-items:end}
+    .lv .m-panel .pa{grid-column:2;grid-row:1;justify-content:flex-start !important}
+    .lv .m-panel .pb{grid-column:4;grid-row:1;justify-content:flex-start !important}
+    .lv .m-panel .pc{grid-column:1 / -1;grid-row:2;justify-content:center}
+  }
+  @media (min-width:1440px){
+    .lv .m-panel{grid-template-columns:46px minmax(0,1fr) 40px minmax(0,1fr) 410px !important}
+    .lv .m-panel .pc{grid-column:5;grid-row:1;justify-content:flex-end}
+  }
+  .lv .m-panel .pp{gap:10px}
+  .lv .m-panel .pf-l{font-size:12px !important;letter-spacing:.6px}
+  :root[data-theme] .lv .m-panel .pf input{width:78px !important;font-size:24px !important;font-weight:900 !important;padding:6px 4px !important;border-radius:9px}
+  :root[data-theme] .lv .m-panel .pf .moy, :root[data-theme] .lv .m-panel .pf .koMoy{width:86px !important;font-size:20px !important}
+  :root[data-theme] .lv .m-panel .pbtns .icon, :root[data-theme] .lv .m-panel .pbtns .koBtn{width:40px !important;height:38px !important;font-size:15px !important}
   /* v94: τα ονόματα πιο αριστερά — περισσότερος χώρος δεξιά για ημερομηνία / ώρα / 📣 / τραπέζι (δεν πέφτουν πάνω στον παίκτη 2) */
   @media (min-width:981px) and (max-width:1439px){
     .lv .m-sum{grid-template-columns:46px minmax(0,1fr) 40px minmax(0,1fr) !important;column-gap:6px;row-gap:2px}
@@ -1936,7 +1954,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v96</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v98</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -4052,7 +4070,7 @@ Handicap	 -  No handicap
       m.playerB={name:'',points:0,innings:0};
       m.ffA=false; m.ffB=false;
       m.running=false; m.done=false; m.date=''; m.time='';
-      m.youtube=''; m.early=false; m.pin=false; m.dec=null;
+      m.youtube=''; m.early=false; m.pin=false; m.dec=null; m.ot=null; m.white=''; m.ytAuto=false;   // v97: και η παράταση / λευκή
     });
 
     for(let i=0;i<N1;i++){
@@ -6336,7 +6354,7 @@ function syncFinal16ToKO(seeds){
       m.playerB={name:'',points:0,innings:0};
       m.ffA=false; m.ffB=false;
       m.running=false; m.done=false; m.date=''; m.time='';
-      m.youtube=''; m.early=false; m.pin=false; m.dec=null;
+      m.youtube=''; m.early=false; m.pin=false; m.dec=null; m.ot=null; m.white=''; m.ytAuto=false;   // v97: και η παράταση / λευκή
     });
     tournamentInfoText='';
     bannerDataUrl='';
@@ -8295,7 +8313,7 @@ function syncFinal16ToKO(seeds){
       m.done = false;
       m.date = '';
       m.time = '';
-      m.youtube = ''; m.early = false; m.dec = null;
+      m.youtube = ''; m.early = false; m.dec = null; m.pin = false; m.ot = null; m.white = ''; m.ytAuto = false;   // v97: και η παράταση / λευκή
     });
     renderForm();
     renderMatches();
