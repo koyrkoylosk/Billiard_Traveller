@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v99 (21/12/2026) — 📣 κουμπί «Αυτόματη κλήση: ON / OFF» (πράσινο/γκρι) δίπλα στην εκτύπωση· ισχύει για ΟΛΟ το τουρνουά (αποθηκεύεται online, ίδιο σε όλες τις συσκευές admin)
   v98 (21/12/2026) — ανοιχτό πάνελ αγώνα (admin): στοιχεία παίκτη κάτω από το όνομά του (συμμετρικά με τη γραμμή), μεγάλα νούμερα πόντων/σερί/στεκιών/Μ.Ο. και μεγαλύτερα κουμπιά· στεκιές + κουμπιά δεξιά (μεγάλη οθόνη) ή σε 2η γραμμή (λάπτοπ)
   v97 (21/12/2026) — «Καθαρισμός» / νέο τουρνουά / κλήρωση: σβήνουν και η ένδειξη ΠΑΡΑΤΑΣΗΣ, η λευκή μπάλα και το 📌 (έμενε π.χ. «Παράταση 1–0» στον #1)
   v96 (20/12/2026) — 🛡 ΔΙΟΡΘΩΣΗ συγχρονισμού: μια συσκευή με παλιό τοπικό αντίγραφο ΔΕΝ μπορεί πια να το περάσει για δική της αλλαγή (έσβησε τα Knock Out 14:54)· συγχώνευση στο άνοιγμα μόνο αν η συσκευή είχε πραγματικά αλλαγές admin που δεν ανέβηκαν· το τοπικό αντίγραφο ενημερώνεται σε κάθε λήψη από το cloud
@@ -1496,6 +1497,8 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   #timeWrap .tday{margin:14px 0 6px;padding:6px 12px;border-radius:10px;background:#0f3d3e;color:#ffd166;font-weight:900;font-size:17px}
   #timeWrap .tslot{margin:10px 0 4px;font-weight:900;font-size:15px;opacity:.85}
   #timeWrap .round-box-t{display:flex;flex-direction:column;gap:8px}
+  .call-btn.autocall{margin:0 8px 0 0;padding:7px 14px;font-size:14px;background:#15803d;box-shadow:0 0 0 2px rgba(34,197,94,.35)}
+  .call-btn.autocall.off{background:#6b7280;box-shadow:none}
   .call-btn{margin-left:4px;padding:1px 7px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-size:13px;font-weight:900;cursor:pointer}
   .call-btn.called{background:#b45309}
   :root:not(.is-admin) .call-btn{display:none !important}
@@ -1954,7 +1957,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v98</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v99</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2181,7 +2184,7 @@ Handicap	 -  No handicap
       <div class="section" id="secRounds">
         <h2 id="h40">40 Αγώνες</h2>
 
-        <div id="timeOrdBar" style="display:flex;justify-content:flex-end;margin:4px 0 8px"><label id="autoCallLbl" class="call-btn" style="background:#14532d;margin-right:8px;padding:6px 10px;display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="autoCallChk"> 📣 Αυτόματη κλήση επόμενου</label><button id="printSchBtn" class="btn" type="button" title="Εκτύπωση του προγράμματος αγώνων για τον πίνακα του κλαμπ" style="margin-right:8px">🖨 Εκτύπωση προγράμματος</button><button id="timeOrdBtn" class="btn" type="button" title="Δείχνει τους αγώνες με τη σειρά της ώρας έναρξης">🕒 Σειρά ώρας</button></div>
+        <div id="timeOrdBar" style="display:flex;justify-content:flex-end;margin:4px 0 8px"><button id="autoCallBtn" class="call-btn autocall" type="button">📣 Αυτόματη κλήση: ON</button><button id="printSchBtn" class="btn" type="button" title="Εκτύπωση του προγράμματος αγώνων για τον πίνακα του κλαμπ" style="margin-right:8px">🖨 Εκτύπωση προγράμματος</button><button id="timeOrdBtn" class="btn" type="button" title="Δείχνει τους αγώνες με τη σειρά της ώρας έναρξης">🕒 Σειρά ώρας</button></div>
         <div id="roundsWrap"></div>
         <div id="timeWrap" style="display:none"></div>
       </div>
@@ -4760,7 +4763,7 @@ Handicap	 -  No handicap
     return {no:'#'+koNo(id), a:(k.nameA.value||'').trim(), b:(k.nameB.value||'').trim(), sched:((k.dateA.value||'')+' '+(k.timeB.value||'')).trim(), ko:true};
   }
   function callBtnSyncAll(){
-    document.querySelectorAll('.call-btn').forEach(b=>{
+    document.querySelectorAll('.call-btn:not(.autocall)').forEach(b=>{
       const c = [...TCALLS].reverse().find(x=>x.key===b.dataset.call);
       b.classList.toggle('called', !!c);
       b.textContent = c ? '📣 Τρ.'+c.table : '📣';
@@ -4787,7 +4790,17 @@ Handicap	 -  No handicap
     alert('📣 Στάλθηκε κλήση: '+ci.no+' · Τραπέζι '+table+'\n'+ci.a+' vs '+ci.b+'\n\nΘα ειδοποιηθούν όσοι έχουν πατήσει «🔔 Ειδοποίησέ με» στο κινητό τους.');
   }
   // v92: αυτόματη κλήση του επόμενου αγώνα
-  function autoCallOn(){ try{ return localStorage.getItem('bt_autocall')!=='0'; }catch(e){ return true; } }
+  // v99: ON/OFF για ΟΛΟ το τουρνουά (αποθηκεύεται στο τουρνουά → ίδιο σε όλες τις συσκευές admin)
+  var AUTOCALL = true;
+  function autoCallOn(){ return AUTOCALL !== false; }
+  function autoCallPaint(){
+    const b = $('#autoCallBtn'); if(!b) return;
+    const on = autoCallOn(), en = (typeof LANG!=='undefined' && LANG==='en');
+    b.textContent = '📣 '+(en?'Auto-call':'Αυτόματη κλήση')+': '+(on?'ON':'OFF');
+    b.classList.toggle('off', !on);
+    b.title = en ? (on ? 'ON: when a match ends, the next players are called to their phones automatically. Click for OFF.' : 'OFF: players are called only with the 📣 button. Click for ON.')
+                 : (on ? 'ON: όταν τελειώνει αγώνας, οι επόμενοι παίκτες ειδοποιούνται αυτόματα στο κινητό. Πατήστε για OFF.' : 'OFF: οι παίκτες καλούνται μόνο με το κουμπί 📣. Πατήστε για ON.');
+  }
   function callToast(msg){
     let t = document.getElementById('callToast');
     if(!t){ t = document.createElement('div'); t.id='callToast'; t.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100002;background:#14532d;color:#fff;font-weight:900;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px;max-width:92vw;text-align:center'; document.body.appendChild(t); }
@@ -6406,6 +6419,7 @@ function syncFinal16ToKO(seeds){
     bannerDataUrl = data.bannerData || '';
     bannerImages = Array.isArray(data.bannerImages) ? data.bannerImages.slice() : [];
     TCALLS = Array.isArray(data.calls) ? data.calls.slice(-40) : [];
+    AUTOCALL = data.autoCall !== false; try{ autoCallPaint(); }catch(e){}   // v99
     setTimeout(()=>{ try{ callBtnSyncAll(); notifyCheck(); }catch(e){} }, 0);
     if(Array.isArray(data.matches)){
       data.matches.forEach(md=>{
@@ -8271,7 +8285,7 @@ function syncFinal16ToKO(seeds){
       koTopLocked,
       tbl: (typeof tblSnap==='function') ? tblSnap() : null,
       format: FMT_TAG, mos: MOSC ? MOS : null, grp: GRPFMT ? GRP : null,
-      promo: PROMO || null
+      promo: PROMO || null, autoCall: AUTOCALL !== false
     };
   }
 
@@ -8324,6 +8338,7 @@ function syncFinal16ToKO(seeds){
     saveAutosaveSnapshot();
   }
   function applyLang(){
+    try{ autoCallPaint(); }catch(e){}   // v99
     $('#hParticipants').textContent = (LANG==='en' ? '📝 Participants (' : '📝 Φόρμα Συμμετοχών (')+SIZE+')';
     $('#btnReseed').textContent=T('reseed');
     $('#seedHint').textContent=T('seedHint');
@@ -8876,7 +8891,7 @@ function syncFinal16ToKO(seeds){
     const schHide = $('#schHideBye');
     if(schHide) schHide.addEventListener('click',()=>{ scheduleCfg.hideBye = !scheduleCfg.hideBye; applyHideBye(); saveAutosaveSnapshot(); });
     if(schFill) schFill.addEventListener('click', ()=>fillSchedule({mode:'empty'}));
-    { const ac=$('#autoCallChk'), al=$('#autoCallLbl'); if(ac){ ac.checked = autoCallOn(); ac.addEventListener('change', ()=>{ try{ localStorage.setItem('bt_autocall', ac.checked?'1':'0'); }catch(e){} }); } if(al && !CLOUD_TID) al.style.display='none'; }
+    { const ab=$('#autoCallBtn'); if(ab){ autoCallPaint(); ab.addEventListener('click', ()=>{ if(!ADMIN) return; AUTOCALL = !autoCallOn(); autoCallPaint(); saveAutosaveSnapshot(); }); if(!CLOUD_TID) ab.style.display='none'; } }   // v99
     { const pb=$('#printSchBtn'); if(pb){ if(MOSC||GRPFMT) pb.style.display='none'; pb.addEventListener('click', printSchedule); } }
     { const tb=$('#timeOrdBtn'); if(tb){ tb.addEventListener('click', ()=>{ try{ localStorage.setItem('bt_tour_timeord', timeOrdOn()?'0':'1'); }catch(e){} applyTimeOrder(); }); setTimeout(applyTimeOrder,0); } }
     { const schRedo = $('#schRedo'); if(schRedo) schRedo.addEventListener('click', ()=>fillSchedule({mode:'all'})); }
