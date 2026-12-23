@@ -1,6 +1,7 @@
 // Billiard Traveller Τουρνουά — service worker (v43)
 // Σελίδες: πρώτα από το internet (για να έρχονται αμέσως οι αναβαθμίσεις), αλλιώς από την αποθήκευση.
-const VERSION = 'bt-tour-v100';
+const VERSION = 'bt-tour-v101';
+  // v101 (23/12/2026) — Πίνακας τραπεζιών: «Επεκτάσεις χρόνου ανά παίκτη» (0–5) για κάθε τουρνουά, στέλνεται στο τραπέζι
 const CORE = ['./app.html', './index.html', './info.html', './manifest.webmanifest', './tour-icon-192.png', './tour-icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).catch(() => {}));

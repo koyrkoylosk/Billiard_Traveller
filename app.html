@@ -1958,7 +1958,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v100</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v101</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -2171,6 +2171,7 @@ Handicap	 -  No handicap
             <span class="tbl-ph"><b>Τελικός</b><label><span class="lblPts">πόντοι</span><input type="number" id="tblDistF" min="1" max="999" value="" placeholder="—"></label><label class="lblInn">στεκιές<input type="number" id="tblInnF" min="0" max="999" value="" placeholder="—"></label></span>
             <label class="lblInn"><input type="checkbox" id="tblEq" checked> Τελευταία στεκιά ισοφάρισης</label>
             <label>Ζέσταμα<input type="number" id="tblWarm" min="0" max="15" value="" placeholder="—"> λεπτά ανά παίκτη (0 = χωρίς)</label>
+            <label id="tblExtLbl">Επεκτάσεις χρόνου<input type="number" id="tblExt" min="0" max="5" value="" placeholder="—"> ανά παίκτη σε κάθε αγώνα (0 = χωρίς)</label>
             <label><input type="checkbox" id="tblSched"> Τήρηση ωραρίου: αγώνας στο τραπέζι από<input type="number" id="tblLead" min="0" max="600" value="30"> λεπτά πριν την ώρα του</label>
             <small class="lblInn" style="width:100%;opacity:.75">Στεκιές 0 = χωρίς όριο στεκιών.</small>
             <b id="tblNeedMsg" class="tbl-need" style="display:none"></b>
@@ -6761,6 +6762,7 @@ function syncFinal16ToKO(seeds){
     const pool = POOLFMT || MOSC;
     const a = {match:+mno, a:x.a, b:x.b, dist:tblDist(+mno), inn:pool?0:tblInn(+mno), eq:pool?false:TBL.cfg.eq!==false, warm:Math.max(0,+TBL.cfg.warm||0), phase:tblPhase(+mno), title:cloudTitle||'', seq:Date.now(),
                game:pool?'pool':'carom', ball:pool?String(TBL.cfg.ball||'9'):'', brk:pool?(TBL.cfg.brk==='win'?'win':'alt'):''};
+    if(TBL.cfg.ext!=null && TBL.cfg.ext!=='') a.ext = Math.max(0, Math.min(5, +TBL.cfg.ext||0));   // v101: επεκτάσεις χρόνου από τις ρυθμίσεις του τουρνουά
     if(MOSC && x.mos){ const sc = mosScore(); a.brk = 'alt'; a.shot = Math.max(10, +MOS.shot||30); a.ext = x.m.t==='S' ? (+MOS.extS||0) : (+MOS.extD||0); a.team = {a:mosTeamName(0), b:mosTeamName(1), sa:sc[0], sb:sc[1], to:+MOS.target||11}; a.mtype = x.m.t; if(x.m.t==='T'){ const L = mosLineup(x.m); if(L) a.line = L; } }
     TBL.assign[tno] = a;
     try{ await tblRef().collection('assign').doc(String(tno)).set(a); tblMsg('✔ #'+mno+' → Τραπέζι '+tno);
@@ -7007,7 +7009,7 @@ function syncFinal16ToKO(seeds){
     const ev = v => (v==null || v==='') ? '' : v;   // v60: κενό = δεν έχει οριστεί ακόμα από τον admin
     set('#tblAuto', TBL.cfg.auto); set('#tblDistQ', ev(TBL.cfg.distQ)); set('#tblDistKO', ev(TBL.cfg.distKO)); set('#tblDistF', ev(TBL.cfg.distF));
     set('#tblInnQ', ev(TBL.cfg.innQ)); set('#tblInnKO', ev(TBL.cfg.innKO)); set('#tblInnF', ev(TBL.cfg.innF)); set('#tblEq', TBL.cfg.eq!==false);
-    set('#tblSched', !!TBL.cfg.sched); set('#tblWarm', ev(TBL.cfg.warm)); tblMarkMissing(); tblStartUi(); set('#tblLead', TBL.cfg.lead==null?30:TBL.cfg.lead); set('#tblClub', TBL.cfg.club || '');
+    set('#tblSched', !!TBL.cfg.sched); set('#tblWarm', ev(TBL.cfg.warm)); set('#tblExt', ev(TBL.cfg.ext)); { const el=$('#tblExtLbl'); if(el) el.style.display = MOSC ? 'none' : ''; } tblMarkMissing(); tblStartUi(); set('#tblLead', TBL.cfg.lead==null?30:TBL.cfg.lead); set('#tblClub', TBL.cfg.club || '');
     const sec = $('#tblSection'); if(sec) sec.style.display = (CLOUD_TID && (TBL.on || TBL.view.length)) ? '' : 'none';
     tblRender();
   }
@@ -7047,12 +7049,13 @@ function syncFinal16ToKO(seeds){
     chk('distQ','#tblDistQ','Πρόκριση — '+u); chk('distKO','#tblDistKO','Knock Out — '+u); chk('distF','#tblDistF','Τελικός — '+u);
     if(!pool){ chk('innQ','#tblInnQ','Πρόκριση — στεκιές (0 = χωρίς όριο)'); chk('innKO','#tblInnKO','Knock Out — στεκιές (0 = χωρίς όριο)'); chk('innF','#tblInnF','Τελικός — στεκιές (0 = χωρίς όριο)'); }
     chk('warm','#tblWarm','Ζέσταμα — λεπτά ανά παίκτη (0 = χωρίς)');
+    chk('ext','#tblExt','Επεκτάσεις χρόνου ανά παίκτη (0 = χωρίς)');   // v101
     return out;
   }
   function tblMarkMissing(){
     try{ tourGameUi(); }catch(e){}
     const miss = tblMissing(), ids = new Set(miss.map(m=>m.id));
-    ['#tblDistQ','#tblDistKO','#tblDistF','#tblInnQ','#tblInnKO','#tblInnF','#tblWarm','#mosRace'].forEach(id=>{ const e=$(id); if(!e) return;
+    ['#tblDistQ','#tblDistKO','#tblDistF','#tblInnQ','#tblInnKO','#tblInnF','#tblWarm','#tblExt','#mosRace'].forEach(id=>{ const e=$(id); if(!e) return;
       const bad = ids.has(id) && !(e.value && String(e.value).trim()!==''); e.classList.toggle('need-fill', bad); const ph = e.closest('.tbl-ph'); if(ph) ph.classList.toggle('need-fill-box', !!ph.querySelector('.need-fill')); });
     const w = $('#tblNeedMsg'); if(w){ w.style.display = miss.length ? '' : 'none'; w.textContent = miss.length ? '⚠ Πριν την έναρξη ορίστε τα κόκκινα πεδία ('+miss.length+')' : ''; }
     return miss;
@@ -7067,6 +7070,7 @@ function syncFinal16ToKO(seeds){
     inn('#tblInnQ','innQ'); inn('#tblInnKO','innKO'); inn('#tblInnF','innF');
     const eqc = $('#tblEq'); if(eqc) eqc.addEventListener('change',()=>{ TBL.cfg.eq = eqc.checked; saveAutosaveSnapshot(); });
     fld('#tblWarm','warm',0,15);
+    fld('#tblExt','ext',0,5);   // v101: επεκτάσεις χρόνου
     const stb = $('#tblStart'); if(stb) stb.addEventListener('click',async ()=>{
       if(!tblActive()) return;
       if(!TBL.cfg.started){
