@@ -5,7 +5,7 @@
   "id": "./app.html?app=1",
   "start_url": "./app.html?app=1",
   "scope": "./",
-  "display": "standalone",
+  "display": "browser",
   "orientation": "any",
   "background_color": "#0f2a2e",
   "theme_color": "#0f2a2e",
