@@ -1,6 +1,7 @@
 <!doctype html>
 <!--
   Billiard Traveller 32 PRO — ΙΣΤΟΡΙΚΟ ΕΚΔΟΣΕΩΝ (αλλάζει ο αριθμός σε κάθε αναβάθμιση)
+  v102 (26/12/2026) — 🛟 ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ: μέσα στο SCOREBOARD PC (31.162+) αυτόματο αντίγραφο στον δίσκο μετά από κάθε αποτέλεσμα/αλλαγή (Έγγραφα\BT ΤΟΥΡΝΟΥΑ) + 1 αντίγραφο στο cloud (πεδίο bk, σβήνει 7 μέρες μετά τη λήξη) · επαναφορά μόνο από admin, με λίστα και με το τι θα χαθεί
   v100 (21/12/2026) — το κουμπί «📣 Αυτόματη κλήση: ON/OFF» φαίνεται στον admin και ΠΡΙΝ την έναρξη (ρυθμίζεται από πριν)
   v99 (21/12/2026) — 📣 κουμπί «Αυτόματη κλήση: ON / OFF» (πράσινο/γκρι) δίπλα στην εκτύπωση· ισχύει για ΟΛΟ το τουρνουά (αποθηκεύεται online, ίδιο σε όλες τις συσκευές admin)
   v98 (21/12/2026) — ανοιχτό πάνελ αγώνα (admin): στοιχεία παίκτη κάτω από το όνομά του (συμμετρικά με τη γραμμή), μεγάλα νούμερα πόντων/σερί/στεκιών/Μ.Ο. και μεγαλύτερα κουμπιά· στεκιές + κουμπιά δεξιά (μεγάλη οθόνη) ή σε 2η γραμμή (λάπτοπ)
@@ -1958,7 +1959,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
   <div class="topbar">
     <div class="brand">
     <h1>🎱 Billiard Traveller 32 PRO — Full Flow 1–55</h1>
-      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v101</span>
+      <span class="verBadge" id="appVersion" title="Έκδοση εφαρμογής">v102</span>
     </div>
     <div class="topbar-right">
       <button id="tbChip" class="toggle" type="button" style="display:none" title="Τραπέζια — σύνδεση με το Scoreboard"></button>
@@ -1966,6 +1967,7 @@ try{var t=localStorage.getItem("BT32_THEME");if(t)document.documentElement.setAt
       <button id="installAppBtn" class="toggle" type="button" style="display:none" title="Εγκατάσταση σαν εφαρμογή">⬇ Εφαρμογή</button>
       <button id="adsBtn" class="toggle admin-only" type="button" style="display:none" title="Χορηγοί & διαφημίσεις του κλαμπ">📢 Χορηγοί</button>
       <button id="adminBtn" class="toggle">Admin</button>
+      <button id="bkBtn" class="toggle" type="button" style="display:none" title="Αντίγραφα ασφαλείας του τουρνουά"></button>
       <button id="themeBtn" class="toggle" disabled>Μενού</button>
       <label class="themePicker" title="Χρωματικό θέμα">
         <span class="themeSwatch"></span>
@@ -3216,6 +3218,180 @@ Handicap	 -  No handicap
     setCloudBadge('☁ Ανεβαίνουν τα αποτελέσματα αυτής της συσκευής…','busy');
   }
   function syncRetryLater(){ clearTimeout(syncRetryT); syncRetryT = setTimeout(()=>{ if(syncDirty) cloudPushNow(); }, 15000); }
+  // ===== v102: 🛟 ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ =====
+  // ΔΙΣΚΟΣ: μόνο μέσα στο SCOREBOARD PC (γέφυρα postMessage → btDesktop.tb*). CLOUD: ένα πεδίο bk στο έγγραφο του τουρνουά (συμπιεσμένο, χωρίς εικόνες).
+  let bkCloud = null, bkLast = null, bkLastSig = '', bkBusy = false, bkDiskAt = 0, bkDiskErr = '', bkRetry = 0, bkCloudTry = 0, bkSeq = 0, bkFolder = '';
+  const bkEN = ()=> document.documentElement.dataset.lang==='en';
+  const bkPC = /Electron/i.test(navigator.userAgent) && window.parent!==window;
+  const bkId = ()=> CLOUD_TID || ('local-'+LOCAL_KEY).replace(/[^A-Za-z0-9_-]/g,'');
+  const bkEsc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const bkMay = ()=> ADMIN && !cloudDeleted && !(cloudRole && cloudRole.capb) && (!CLOUD_TID || (cloudReady() && cloudDoc.loaded && cloudCanEdit()));
+  const bkWait = {};
+  window.addEventListener('message', e=>{ const d = e.data; if(e.source!==window.parent || !d || !d.btTbR || !bkWait[d.btTbR]) return; const f = bkWait[d.btTbR]; delete bkWait[d.btTbR]; f(d.r||{ok:false}); });
+  function bkCall(op, a){
+    if(!bkPC) return Promise.resolve({ok:false, error:'nopc'});
+    return new Promise(res=>{ const id = 'b'+Date.now()+'_'+(++bkSeq); bkWait[id] = res;
+      setTimeout(()=>{ if(bkWait[id]){ delete bkWait[id]; res({ok:false, error:'old'}); } }, 8000);
+      try{ window.parent.postMessage({btTb:id, op, a}, '*'); }catch(e){ delete bkWait[id]; res({ok:false, error:'old'}); } });
+  }
+  // Όλοι οι αγώνες που ΕΚΛΕΙΣΑΝ σε μια κατάσταση: {κλειδί: {no, a, b, pa, pb, s}}
+  function bkDone(st){
+    const out = {};
+    const add = (k, no, a, b, pa, pb, x)=>{ out[k] = {no, a:String(a||'').trim(), b:String(b||'').trim(), pa:+pa||0, pb:+pb||0, s:[a,b,+pa||0,+pb||0,x||''].join('|')}; };
+    const lst = (L, t)=> (Array.isArray(L)?L:[]).forEach(m=>{ if(!m || !(m.done || m.ffA || m.ffB)) return; const A = m.playerA||{}, B = m.playerB||{}; add(t+m.id, m.id, A.name, B.name, A.points, B.points, [A.innings,B.innings,A.run,B.run,!!m.ffA,!!m.ffB,m.dec||'',sJ(m.ot)].join(',')); });
+    lst(st.matches,'m'); if(st.grp) lst(st.grp.matches,'g'); if(st.mos) lst(st.mos.matches,'s');
+    Object.keys(st.ko||{}).forEach(id=>{ const k = st.ko[id]; if(!k || !(k.stopped || k.ffA || k.ffB || k.dec)) return; if(!isRealName(String(k.nameA||'').trim()) && !isRealName(String(k.nameB||'').trim())) return;
+      add('k'+id, +id, k.nameA, k.nameB, k.ptsA, k.ptsB, [k.innA,k.innB,k.runA,k.runB,!!k.ffA,!!k.ffB,k.dec||'',sJ(k.ot)].join(',')); });
+    return out;
+  }
+  // Τι θεωρείται αλλαγή: αποτελέσματα που έκλεισαν, ονόματα, κλήρωση, πρόγραμμα (ΟΧΙ κάθε πόντος την ώρα που παίζεται)
+  function bkParts(st){
+    const nm = m => m ? [m.id,(m.playerA||{}).name||'',(m.playerB||{}).name||''] : 0, tm = m => m ? [m.id,m.date||'',m.time||''] : 0;
+    const L = (st.matches||[]).concat((st.grp&&st.grp.matches)||[], (st.mos&&st.mos.matches)||[]), D = bkDone(st), K = st.ko||{};
+    return { d:sJ(Object.keys(D).sort().map(k=>k+D[k].s)), p:sJ([st.participants, st.seeded, st.mos&&Object.assign({}, st.mos, {matches:0})]), n:sJ([L.map(nm), st.grp&&Object.assign({}, st.grp, {matches:0})]),
+      k:sJ([Object.keys(K).map(i=>[i,K[i].nameA,K[i].nameB]), st.koLocked]), t:sJ([L.map(tm), Object.keys(K).map(i=>[i,K[i].date,K[i].time]), st.schedule]), i:sJ([st.infoText, st.cloudTitle, st.promo]) };
+  }
+  const bkSig = st => sJ(bkParts(st));
+  const bkHash = s => { let h = 5381; for(let i=0;i<s.length;i++) h = ((h*33) ^ s.charCodeAt(i))>>>0; return h.toString(36)+'_'+s.length; };
+  const bkCount = st => Object.keys(bkDone(st)).length;
+  const bkReal = st => (st.participants||[]).some(p=>{ p = String(p||'').trim(); return isRealName(p) && !/^(player|παίκτης)\s*\d+$/i.test(p); }) || bkCount(st)>0 || !!(st.mos && st.mos.drawn);
+  function bkMatchTxt(x){ return '#'+x.no+' '+(x.a||'—')+' – '+(x.b||'—')+' · '+x.pa+'–'+x.pb; }
+  function bkLabel(o, n){
+    if(!o) return 'Άνοιγμα τουρνουά';
+    const A = bkDone(o), B = bkDone(n), P = bkParts(o), Q = bkParts(n);
+    const plus = Object.keys(B).filter(k=>!A[k]), minus = Object.keys(A).filter(k=>!B[k]), chg = Object.keys(B).filter(k=>A[k] && A[k].s!==B[k].s), nos = (L, X)=> L.slice(0,8).map(k=>'#'+X[k].no).join(' ')+(L.length>8?' …':'');
+    if(minus.length) return '⚠ Έφυγαν αποτελέσματα '+nos(minus, A);
+    if(plus.length===1) return bkMatchTxt(B[plus[0]]);
+    if(plus.length) return 'Αποτελέσματα '+nos(plus, B);
+    if(chg.length) return 'Διόρθωση '+(chg.length===1 ? bkMatchTxt(B[chg[0]]) : nos(chg, B));
+    if(P.p!==Q.p) return 'Συμμετοχές';
+    if(P.n!==Q.n) return 'Κλήρωση';
+    if(P.k!==Q.k) return 'Knock Out';
+    if(P.t!==Q.t) return 'Πρόγραμμα';
+    return 'Στοιχεία τουρνουά';
+  }
+  async function bkSave(st, label){
+    const r = await bkCall('save', {tid:bkId(), title:cloudTitle||'Τουρνουά', label, count:bkCount(st), json:JSON.stringify(Object.assign({cloudTid:CLOUD_TID||''}, st))});
+    if(r && r.ok){ bkDiskAt = r.at||Date.now(); bkDiskErr = ''; bkFolder = r.folder||bkFolder; try{ localStorage.setItem('BTBK_'+bkId(), bkHash(bkSig(st))); }catch(e){} }
+    else bkDiskErr = (r && r.error) || 'error';
+    bkPaint(); return !!(r && r.ok);
+  }
+  async function bkTick(){
+    bkPaint();
+    if(bkBusy || !bkMay() || cloudApplying || syncTyping()) return;
+    bkBusy = true;
+    try{
+      const st = syncNorm(buildAutosaveSnapshot()); if(!bkReal(st)) return;
+      const sig = bkSig(st);
+      if(sig!==bkLastSig){
+        let same = false; if(!bkLast){ try{ same = localStorage.getItem('BTBK_'+bkId())===bkHash(sig); }catch(e){} }
+        if(!bkPC || same){ bkLast = st; bkLastSig = sig; }
+        else if(Date.now()>=bkRetry){ if(await bkSave(st, bkLabel(bkLast, st))){ bkLast = st; bkLastSig = sig; } else bkRetry = Date.now()+30000; }
+      }
+      await bkCloudTick(st, sig);
+    }catch(e){ console.warn('backup', e); } finally{ bkBusy = false; }
+  }
+  // ---- cloud: gzip → base64
+  async function bkPack(t){
+    if(typeof CompressionStream==='undefined') return 'r:'+t;
+    const u = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let s = ''; for(let i=0;i<u.length;i+=8192) s += String.fromCharCode.apply(null, u.subarray(i, i+8192)); return 'z:'+btoa(s);
+  }
+  async function bkUnpack(z){
+    z = String(z||''); if(z.slice(0,2)==='r:') return z.slice(2);
+    const b = atob(z.slice(2)), u = new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i] = b.charCodeAt(i);
+    return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  async function bkCloudTick(st, sig){
+    if(!CLOUD_TID || !cloudReady() || !cloudDoc.loaded || syncDirty || Date.now()<bkCloudTry) return;
+    const ref = fbDb.collection('tournaments').doc(CLOUD_TID), B = bkCloud, fin = cloudStatus()==='finished', now = Date.now();
+    if(B && B.fin && fin && now-B.fin > 7*864e5){ bkCloudTry = now+3600e3; await ref.update({bk:firebase.firestore.FieldValue.delete()}); try{ localStorage.setItem('BTBKX_'+CLOUD_TID,'1'); }catch(e){} return; }
+    if(fin && !B){ let x = ''; try{ x = localStorage.getItem('BTBKX_'+CLOUD_TID)||''; }catch(e){} if(x || !cloudFinFresh()) return; }
+    const h = bkHash(sig), n = bkCount(st);
+    if(B && B.h===h && !!B.fin===fin) return;
+    if(B && B.h!==h){
+      if(n < (B.n||0) && now-(B.at||0) < 12*3600e3) return;      // χάθηκαν αποτελέσματα → ΔΕΝ πατάμε το καλό αντίγραφο
+      if(!(fin && !B.fin) && now-(B.at||0) < 5*60e3) return;     // το πολύ κάθε 5′
+    }
+    bkCloudTry = now+60000;
+    const z = await bkPack(JSON.stringify(st)); if(z.length>300000) return;
+    const bk = {at:now, n, h, z, fin: fin ? ((B && B.fin)||now) : 0};
+    try{ await ref.update({bk}); bkCloud = bk; bkPaint(); }catch(e){ console.warn('backup cloud', e.code||e); bkCloudTry = now+5*60e3; }
+  }
+  // τουρνουά που είχε τελειώσει πριν από πολύ καιρό → δεν φτιάχνουμε νέο αντίγραφο cloud
+  function cloudFinFresh(){ const d = Date.parse(String(scheduleCfg.date||'')); return !d || Date.now()-d < (7+(+scheduleCfg.days||3))*864e5; }
+  // ---- οθόνη
+  const bkHM = t => { const d = new Date(t); return fmtTime(d.getHours()*60+d.getMinutes()); };
+  const bkWhen = t => { const d = new Date(t), n = new Date(); return d.toDateString()===n.toDateString() ? bkHM(t) : d.getDate()+'/'+(d.getMonth()+1)+' '+bkHM(t); };
+  function bkPaint(){
+    const b = $('#bkBtn'); if(!b) return; const on = bkMay(); b.style.display = on ? '' : 'none'; if(!on) return;
+    const at = bkPC ? bkDiskAt : ((bkCloud && bkCloud.at)||0), bad = bkPC && !!bkDiskErr;
+    const x = '🛟<i> '+(bkEN()?'Backups':'Αντίγραφα')+'</i>'+(bad ? ' ⚠' : at ? ' ✔ '+bkWhen(at) : '');
+    if(b._x!==x){ b._x = x; b.innerHTML = x; } b.className = 'toggle'+(bad?' bkBad':' bkOk');
+  }
+  function bkBox(html){
+    let m = $('#bkBox'); if(!m){ m = document.createElement('div'); m.id = 'bkBox'; document.body.appendChild(m); m.addEventListener('click', e=>{ if(e.target===m) bkClose(); }); }
+    m.innerHTML = '<div class="bkC" role="dialog" aria-modal="true">'+html+'</div>'; m.classList.add('show'); m.querySelectorAll('[data-x]').forEach(b=> b.onclick = bkClose); return m;
+  }
+  function bkClose(){ const m = $('#bkBox'); if(m) m.classList.remove('show'); }
+  const bkN = n => bkEN() ? n+(n===1?' match with result':' matches with result') : n+(n===1?' αγώνας με αποτέλεσμα':' αγώνες με αποτέλεσμα');
+  let bkShow = 40;
+  async function bkOpen(){
+    if(!bkMay()) return; const en = bkEN();
+    const r = bkPC ? await bkCall('list', {tid:bkId()}) : {ok:false, error:'nopc'};
+    if(r.ok){ bkFolder = r.folder||bkFolder; if(bkDiskErr==='old') bkDiskErr = ''; if(r.list[0]) bkDiskAt = Math.max(bkDiskAt, r.list[0].at); }
+    const L = (r.ok ? r.list : []).map(x=>Object.assign({src:'d'}, x)); if(bkCloud && bkCloud.z) L.push({src:'c', at:bkCloud.at, n:bkCloud.n, label:en?'Cloud copy':'Αντίγραφο cloud'});
+    L.sort((a,b)=>b.at-a.at);
+    const why = r.error==='nopc' ? (en?'Only inside the SCOREBOARD app on a PC':'Μόνο μέσα στο SCOREBOARD, σε PC') : r.error==='old' ? (en?'Needs SCOREBOARD 31.162 — restart it to update':'Χρειάζεται SCOREBOARD 31.162 — κλείσ’ το και άνοιξέ το ξανά') : (en?'Error: ':'Σφάλμα: ')+bkEsc(r.error||'');
+    const okD = r.ok && !bkDiskErr;
+    const m = bkBox('<div class="bkH">🛟 '+(en?'Backups':'Αντίγραφα ασφαλείας')+'<button type="button" data-x aria-label="✕">✕</button></div><div class="bkS">'+
+      '<div class="'+(okD?'ok':'no')+'"><b>💾 '+(en?'PC disk':'Δίσκος PC')+': '+(okD ? (bkDiskAt?'✔ '+bkWhen(bkDiskAt):'—') : '⚠')+'</b>'+(okD ? bkEsc((bkFolder||'').split(/[\\/]/).slice(-3).join(' \\ ')) : (r.ok ? (en?'Could not write: ':'Δεν γράφτηκε: ')+bkEsc(bkDiskErr) : why))+'</div>'+
+      '<div class="'+(bkCloud?'ok':'no')+'"><b>☁ Cloud: '+(bkCloud?'✔ '+bkWhen(bkCloud.at):'—')+'</b>'+(!CLOUD_TID ? (en?'The tournament is not online':'Το τουρνουά δεν είναι online') : (en?'1 copy · deleted 7 days after the end':'1 αντίγραφο · σβήνει 7 μέρες μετά τη λήξη'))+'</div></div><div class="bkL">'+
+      (L.slice(0,bkShow).map((x,i)=>'<div class="bkR"><b>'+bkWhen(x.at)+'</b><div>'+bkEsc(x.label)+'<small>'+bkN(x.n)+'</small></div><span>'+(x.src==='d'?(en?'💾 Disk':'💾 Δίσκος'):'☁ Cloud')+'</span><button type="button" data-i="'+i+'">↩ '+(en?'Restore':'Επαναφορά')+'</button></div>').join('') || '<div class="bkE">'+(en?'No backups yet.':'Δεν υπάρχουν αντίγραφα ακόμα.')+'</div>')+'</div>'+
+      '<div class="bkF">'+(r.ok?'<button type="button" id="bkDir">📂 '+(en?'Open folder':'Άνοιγμα φακέλου')+'</button><button type="button" id="bkNow">💾 '+(en?'Back up now':'Αντίγραφο τώρα')+'</button>':'')+(L.length>bkShow?'<button type="button" id="bkMore">'+(en?'Older':'Παλαιότερα')+' ▾</button>':'')+'</div>');
+    m.querySelectorAll('[data-i]').forEach(b=> b.onclick = ()=> bkAsk(L[+b.dataset.i]));
+    const q = (i,f)=>{ const e = $(i); if(e) e.onclick = f; };
+    q('#bkDir', ()=> bkCall('open', {tid:bkId()})); q('#bkMore', ()=>{ bkShow += 100; bkOpen(); });
+    q('#bkNow', async ()=>{ const st = syncNorm(buildAutosaveSnapshot()); if(await bkSave(st, 'Με το χέρι')){ bkLast = st; bkLastSig = bkSig(st); } bkOpen(); });
+  }
+  async function bkAsk(x){
+    const en = bkEN(); let st = null;
+    try{ if(x.src==='c') st = JSON.parse(await bkUnpack(bkCloud.z)); else { const r = await bkCall('read', {tid:bkId(), f:x.f}); if(r.ok) st = JSON.parse(r.json); } }catch(e){}
+    if(!st || !Array.isArray(st.participants) || (st.cloudTid && CLOUD_TID && st.cloudTid!==CLOUD_TID) || (+st.size && +st.size!==SIZE) || (+st.koSize||0)!==(+KO_TAG||0) || (st.format||'')!==(FMT_TAG||'')){
+      alert(en?'❗ This backup cannot be read or is for another tournament type. Nothing changed.':'❗ Αυτό το αντίγραφο δεν διαβάζεται ή είναι για άλλη μορφή τουρνουά. Δεν άλλαξε τίποτα.'); return; }
+    const cur = syncNorm(buildAutosaveSnapshot()), A = bkDone(cur), B = bkDone(st), out = Object.keys(A).filter(k=>!B[k] || B[k].s!==A[k].s), back = Object.keys(B).filter(k=>!A[k]);
+    const li = (K,X)=> '<ul>'+K.slice(0,12).map(k=>'<li>'+bkEsc(bkMatchTxt(X[k]))+'</li>').join('')+(K.length>12?'<li>… +'+(K.length-12)+'</li>':'')+'</ul>';
+    const run = (cur.matches||[]).concat((cur.grp&&cur.grp.matches)||[], (cur.mos&&cur.mos.matches)||[]).some(m=>m&&m.running) || Object.values(cur.ko||{}).some(k=>k&&k.running);
+    const m = bkBox('<div class="bkH">↩ '+(en?'Restore to ':'Επαναφορά στις ')+bkWhen(x.at)+(en?'?':';')+'</div><div class="bkQ">'+
+      (en?'The tournament goes back to how it was at <b>':'Το τουρνουά θα γυρίσει όπως ήταν στις <b>')+bkWhen(x.at)+'</b>, '+(en?'with <b>':'με <b>')+bkN(Object.keys(B).length)+(en?'</b>, on all devices.':'</b>, σε όλες τις συσκευές.')+
+      (out.length?'<p class="bad">'+(en?'These results will be lost or changed:':'Θα χαθούν ή θα αλλάξουν αυτά τα αποτελέσματα:')+'</p>'+li(out,A):'')+(back.length?'<p class="good">'+(en?'These results come back:':'Θα γυρίσουν αυτά τα αποτελέσματα:')+'</p>'+li(back,B):'')+
+      (!out.length&&!back.length?'<p>'+(en?'No result changes — only names, draw or schedule.':'Δεν αλλάζει κανένα αποτέλεσμα — μόνο ονόματα, κλήρωση ή πρόγραμμα.')+'</p>':'')+
+      (run?'<p class="bad">⚠ '+(en?'A match is being played right now.':'Αυτή τη στιγμή παίζεται αγώνας.')+'</p>':'')+'<p>'+(en?'The current state is backed up first, so you can go back.':'Η τωρινή κατάσταση κρατιέται πρώτα σε αντίγραφο, για να μπορείς να γυρίσεις πίσω.')+'</p></div>'+
+      '<div class="bkG"><button type="button" id="bkNo">'+(en?'CANCEL':'ΑΚΥΡΟ')+'</button><button type="button" id="bkYes">'+(en?'YES, RESTORE':'ΝΑΙ, ΕΠΑΝΑΦΟΡΑ')+'</button></div>');
+    $('#bkNo').onclick = bkOpen; $('#bkYes').onclick = async ()=>{ $('#bkYes').disabled = true; await bkRestore(st, x); };
+  }
+  async function bkRestore(st, x){
+    if(!bkMay()) return; const en = bkEN(); while(bkBusy) await new Promise(r=>setTimeout(r,100)); bkBusy = true;
+    try{
+      const full = buildAutosaveSnapshot(), cur = syncNorm(full); let safe = bkPC ? await bkSave(cur, 'Πριν από επαναφορά') : false;
+      if(!safe) safe = !!downloadSnapshot(cur, (CLOUD_TID||'tournoua')+'_prin_epanafora');
+      if(!safe){ alert(en?'❗ The current state could not be saved. Nothing changed.':'❗ Δεν κρατήθηκε η τωρινή κατάσταση. Δεν άλλαξε τίποτα.'); return; }
+      const d = JSON.parse(JSON.stringify(st)); delete d.cloudTid; d.tbl = cur.tbl; d.calls = cur.calls; d.sponsors = cur.sponsors; d.sponsorsEnabled = cur.sponsorsEnabled; d.promo = cur.promo;   // τραπέζια, κλήσεις, χορηγοί, προκήρυξη: μένουν όπως είναι ΤΩΡΑ
+      syncApplyLocal(d); try{ recomputeFinalAndStats(); }catch(e){}
+      saveAutosaveSnapshot();
+      const now = syncNorm(buildAutosaveSnapshot()); if(bkPC && await bkSave(now, 'Μετά από επαναφορά στις '+bkWhen(x.at).replace(/[:/]/g,'.'))){ bkLast = now; bkLastSig = bkSig(now); }
+      bkClose(); alert((en?'✔ Restored to ':'✔ Έγινε επαναφορά στις ')+bkWhen(x.at)+' · '+bkN(bkCount(now))+'.');
+    } finally{ bkBusy = false; }
+  }
+  { const s = document.createElement('style'); s.textContent = '#bkBtn i{font-style:normal}@media(max-width:1750px){#bkBtn i{display:none}}@media(min-width:981px) and (max-width:1750px){:root .topbar .topbar-right{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end}:root .topbar h1{min-width:210px}}#bkBtn.bkOk{background:#1f8a4c;color:#fff;white-space:nowrap}#bkBtn.bkBad{background:#b45309;color:#fff;white-space:nowrap}'+
+    '#bkBox{position:fixed;inset:0;z-index:99000;display:none;align-items:center;justify-content:center;background:rgba(8,20,36,.72);padding:12px;box-sizing:border-box}#bkBox.show{display:flex}#bkBox .bkC{width:min(920px,100%);max-height:94vh;display:flex;flex-direction:column;background:#fff;color:#12263f;border-radius:18px;overflow:hidden;font-family:Inter,Arial,sans-serif}'+
+    '#bkBox button{cursor:pointer;font-family:inherit}#bkBox .bkH{background:#102a43;color:#fff;padding:14px 22px;display:flex;align-items:center;font-size:24px;font-weight:800;border-bottom:4px solid #d4a017}#bkBox .bkH button{margin-left:auto;width:48px;height:44px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font-size:20px;font-weight:900}'+
+    '#bkBox .bkS{display:flex;gap:12px;padding:14px 22px;flex-wrap:wrap}#bkBox .bkS div{flex:1 1 280px;border-radius:12px;padding:10px 14px;font-size:15px;border:2px solid #22a55b;background:#e8f7ee;overflow-wrap:anywhere}#bkBox .bkS .no{border-color:#d97706;background:#fff6e5}#bkBox .bkS b{display:block;font-size:18px}'+
+    '#bkBox .bkL{overflow:auto;flex:1 1 auto}#bkBox .bkR{display:grid;grid-template-columns:120px 1fr 100px 150px;gap:12px;align-items:center;padding:9px 22px;border-top:1px solid #dbe4ee;font-size:17px}#bkBox .bkR small{display:block;color:#5b6f86;font-size:14px}#bkBox .bkR span{font-size:14px;font-weight:700;color:#5b6f86}#bkBox .bkR button{background:#1d4ed8;color:#fff;border:0;border-radius:10px;min-height:46px;font-weight:700;font-size:16px}'+
+    '#bkBox .bkE{padding:26px;text-align:center;font-size:18px}#bkBox .bkF{display:flex;gap:10px;flex-wrap:wrap;padding:12px 22px;background:#f3f6fa;border-top:1px solid #dbe4ee}#bkBox .bkF button{padding:11px 16px;border-radius:10px;border:1px solid #b6c4d3;background:#fff;color:#12263f;font-weight:700;font-size:15px}'+
+    '#bkBox .bkQ{padding:20px 28px;font-size:19px;line-height:1.45;overflow:auto}#bkBox .bkQ p{margin:12px 0 4px}#bkBox .bkQ ul{margin:4px 0 0 24px}#bkBox .bad{color:#b91c1c;font-weight:700}#bkBox .good{color:#15803d;font-weight:700}#bkBox .bkG{display:flex;gap:14px;padding:12px 28px 24px}#bkBox .bkG button{flex:1;padding:17px;border:0;border-radius:12px;font-weight:800;font-size:19px;color:#fff;background:#64748b}#bkBox #bkYes{background:#1d4ed8}'+
+    '@media(max-width:640px){#bkBox .bkR{grid-template-columns:72px 1fr}#bkBox .bkR span{display:none}#bkBox .bkR button{grid-column:1/-1}}@media print{#bkBox{display:none!important}}'; document.head.appendChild(s); }
+  setInterval(bkTick, 4000);
+  setTimeout(()=>{ const b = $('#bkBtn'); if(b) b.addEventListener('click', ()=>{ bkShow = 40; bkOpen(); }); }, 0);
   async function cloudPushNow(){
     if(cloudDeleted) return;
     if(!CLOUD_TID || !cloudReady() || !ADMIN || !cloudCanEdit()) return;
@@ -3337,7 +3513,7 @@ Handicap	 -  No handicap
           if(!wasLoaded) cloudRecomputeAdmin();
           return;
         }
-        applyDocInfo(ds.data());
+        applyDocInfo(ds.data()); bkCloud = ds.data().bk || null;   // v102
         cloudDocDeleted = !!ds.data().deleted;
         if(cloudDocDeleted){ cloudDeleted = true; const vu=$('#viewerUpdated'); if(vu) vu.textContent='🗑 Το τουρνουά έχει διαγραφεί από τον διοργανωτή.'; }
         else if(cloudDeleted && !ADMIN){ cloudDeleted = false; }
